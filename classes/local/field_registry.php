@@ -511,11 +511,17 @@ class field_registry {
             $joins,
             $capability
         );
-        $this->add('g_max', 'grades', field::NUMBER, "$item.grademax", $joins, $capability);
+        // Totals have a maximum of their own for each person, because work that is not marked yet may be left out.
+        $istotal = "$item.itemtype IN ('course', 'category') AND $item.calculation IS NULL";
+        $max = "CASE WHEN $istotal THEN $grade.rawgrademax ELSE $item.grademax END";
+        $min = "CASE WHEN $istotal THEN $grade.rawgrademin ELSE $item.grademin END";
+        $own = $this->grade($item, $grade, $max, $total);
+        $highest = fn(param_bag $bag, access $access): string => "COALESCE({$own($bag, $access)}, $item.grademax)";
+        $this->add('g_max', 'grades', field::NUMBER, $highest, $joins, $capability);
         $this->add('g_percent', 'grades', field::PERCENT, $this->grade(
             $item,
             $grade,
-            "($grade.finalgrade - $item.grademin) * 100.0 / NULLIF($item.grademax - $item.grademin, 0)",
+            "($grade.finalgrade - ($min)) * 100.0 / NULLIF(($max) - ($min), 0)",
             $total
         ), $joins, $capability);
         $this->add(

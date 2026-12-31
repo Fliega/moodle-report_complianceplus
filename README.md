@@ -57,16 +57,16 @@ them on. There are also [web services](docs/GUIDE.md#web-services). For a schema
 
 <br>
 
-| What | How much (version 1.0.0) |
+| What | How much (version 1.0.1; the rows marked * were measured with 1.0.0) |
 |---|---|
-| Unit tests | 69 tests with 3,517 checks, on Moodle 5.3 with PostgreSQL, MariaDB and MySQL, and on 4.5 with PostgreSQL |
-| Browser tests | 12 scenarios with 191 steps, in Chrome on Moodle 4.5 and 5.3 and in Firefox on 5.3, with accessibility checks |
-| Trial with a hospital | 240 learners, 12 courses, 1,680 enrolments, 40,824 log entries, seven people with different rights |
-| Audit packet of the whole site | nine PDF files for 1,680 enrolments, made in 9 seconds with 77 MB of memory |
-| Changed packet | one changed character in a CSV file was found, and the file was named |
-| Webhooks | server that accepts, answers with 500, redirects, never answers, or has a certificate that is not trusted |
-| Hostile names | HTML in names of people, courses, cohorts and reports: shown as text on all pages, in messages and in files |
-| Appearance | 390 to 1920 pixels wide, light and dark mode, right to left |
+| Unit tests | 70 tests with 3,521 checks, Moodle 5.3 (PostgreSQL, MariaDB) and 4.5 (PostgreSQL) |
+| Browser tests | 12 scenarios with 192 steps in Firefox on Moodle 5.3, with accessibility checks; in Chrome with version 1.0.0 |
+| Trial with a hospital * | 240 learners, 12 courses, 1,680 enrolments, 40,824 log entries, seven people with different rights |
+| Audit packet of the whole site * | nine PDF files for 1,680 enrolments, made in 9 seconds with 77 MB of memory |
+| Changed packet * | one changed character in a CSV file was found, and the file was named |
+| Webhooks * | server that accepts, answers with 500, redirects, never answers, or has a certificate that is not trusted |
+| Hostile names * | HTML in names of people, courses, cohorts and reports: shown as text on all pages, in messages and in files |
+| Appearance * | 390 to 1920 pixels wide, light and dark mode, right to left |
 
 The two plugins are `mod_customcert` and `tool_certificate`. Also not tested: Safari, and screen readers with real users. The
 [test plan](docs/TEST_PLAN.md) describes how to repeat it on your own site.

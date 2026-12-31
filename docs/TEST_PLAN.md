@@ -94,6 +94,7 @@ About 15 minutes.
 - [ ] **TP-09 (auto)** Delete a report that a delivery uses. The delivery is gone too.
 - [ ] **TP-10** Delete a custom profile field that a report uses. The report opens and says that a field is missing.
 - [ ] **TP-11 (auto)** Course names with `&`, `<` and an image tag with `onerror`. They are shown as typed, everywhere.
+- [ ] **TP-93** Course with two tasks of 20 points, one marked with 15: the total shows 75 % and a maximum of 20, like the gradebook. *Automatic: test_total_with_missing_marks*
 
 ### Rights
 

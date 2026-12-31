@@ -77,7 +77,7 @@ Feature: Build and read reports
     When I am on the "site" "report_complianceplus > index" page logged in as "client"
     Then I should see "no learners are assigned to you yet"
     And I follow "Course completion"
-    And I should see "0 rows"
+    And I should see "Rows: 0"
     And the following "report_complianceplus > scopes" exist:
       | user   | cohort |
       | client | clinic |
@@ -110,9 +110,10 @@ Feature: Build and read reports
     And I should see "Enter a value for the condition"
     And I set the field with xpath "//input[@data-part='value']" to "Ben"
     And I set the field "Share with everybody who can open reports here" to "1"
-    And I should see "1 rows" in the "[data-region='preview']" "css_element"
+    And I should see "Rows: 1" in the "[data-region='preview']" "css_element"
     And the "#region-main" "css_element" should meet accessibility standards with "best-practice" extra tests
     And I click on "Save report" "button"
+    And I wait until "Customise" "link" exists
     Then I should see "People of the course"
     And I should see "Learner" in the ".cplus-table thead" "css_element"
     And I should see "Ben" in the ".cplus-table tbody" "css_element"

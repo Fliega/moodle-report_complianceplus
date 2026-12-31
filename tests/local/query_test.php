@@ -227,6 +227,29 @@ final class query_test extends \advanced_testcase {
     }
 
     /**
+     * The total of a course counts against the work that was marked, as in the gradebook.
+     */
+    public function test_total_with_missing_marks(): void {
+        global $CFG;
+        require_once($CFG->libdir . '/gradelib.php');
+        $course = $this->world['course'];
+        foreach ([15, null] as $mark) {
+            $item = new \grade_item($this->getDataGenerator()->create_grade_item([
+                'courseid' => $course->id,
+                'grademax' => 20,
+            ]), false);
+            if ($mark !== null) {
+                $item->update_final_grade($this->world['ann']->id, $mark);
+            }
+        }
+        grade_regrade_final_grades($course->id);
+        $ann = [['key' => 'u_firstname', 'op' => 'is', 'value' => 'Ann']];
+        foreach (['g_percent' => 75, 'g_max' => 20] as $key => $expected) {
+            $this->assertEquals([$expected], $this->see('lead', ['columns' => [['key' => $key]], 'filters' => $ann]), $key);
+        }
+    }
+
+    /**
      * Hidden activities need the right to see them.
      */
     public function test_hidden_activities(): void {
