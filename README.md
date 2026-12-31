@@ -83,11 +83,11 @@ Figures of version 1.0.0.
 | Trial with a hospital | 240 learners, 12 courses, 1,680 enrolments, 40,824 log entries, seven people with different rights |
 | Audit packet of the whole site | 1,680 learners in courses, nine PDF files, made in 9 seconds with 77 MB of memory |
 | Changed packet | One changed character in a CSV file was found, and the file was named |
-| Webhooks | HTTPS server that accepts, answers with 500, redirects, or has a certificate that is not trusted |
+| Webhooks | HTTPS server that accepts, answers with 500, redirects, never answers, or has a certificate that is not trusted |
 | Hostile names | HTML in names of people, courses, cohorts and reports: shown as text on all pages, in messages and in files |
 | Appearance | All pages from 390 to 1920 pixels wide, light and dark mode, and right to left |
 
-Not tested: sites with more than 240 learners, certificates of the optional plugins with real data, Safari, and screen readers with
+Not tested: sites with more than 240 learners, `mod_customcert` and `tool_certificate`, Safari, and screen readers with
 real users. The figures do not replace a trial on your own site. How to repeat the tests is described in the
 [test plan](docs/TEST_PLAN.md).
 

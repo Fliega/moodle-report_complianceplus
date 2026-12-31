@@ -109,6 +109,8 @@ About 15 minutes.
 
 ### Validity, packets and seat time
 
+- [ ] **TP-39** Issue a certificate with `mod_customcert`, `tool_certificate` or `tool_certledger`. It is in the report *Badges and
+  certificates*, with expiry if the plugin knows one. A revoked one of `tool_certledger` is not.
 - [ ] **TP-40 (auto)** Validity empty, 0, 365, 4000 and `abc`. The last two are refused, the others give the right dates.
 - [ ] **TP-41 (auto)** Completion 366 days ago with 365 days of validity is overdue. Completion 336 days ago is due within 30 days.
 - [ ] **TP-42 (auto)** Packet for a period: completions on the first and last day are included.
