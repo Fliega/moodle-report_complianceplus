@@ -10,47 +10,22 @@ Compliance reports for Moodle: see whose mandatory training has expired or will 
 
 ## Description
 
-All nurses on the ward have completed the fire safety course. Moodle says so, with a green tick for each of them. For some of them the tick is fourteen months old, and the training is valid for one year.
+`Report` `report/complianceplus`
 
-Moodle does not know the second part. CompliancePlus is a report plugin that does. You tell it how long a course is valid, and it shows who is late, who will be soon, and who has to be told. It is made for people who answer for mandatory training: training managers, ward managers, compliance officers.
+Everybody has completed the fire safety course, but for whom is it still valid? CompliancePlus is a Moodle report for training managers, ward managers and compliance officers. It needs no other plugin.
 
-**What day is it?**
+**Highlights**
 
-Say it is 12 January 2027. You entered 365 days for both of these courses.
+- **Overdue and soon due**: who has to repeat a course now, and who in the next 30, 60 or 90 days
+- **Own validity**: 365 days for one course, two years for another
+- **Report builder**: drag the fields you need into a table, without SQL
+- **Nine ready reports**: overdue training, late grading, inactive learners and more
+- **Own people only**: a ward manager sees the twelve people of the ward
+- **Alerts and mail**: messages before a training runs out, and reports on fixed days
+- **Audit packet**: a signed ZIP file with PDF and CSV; a later change is found
+- **Works with**: **tool_certledger** and tool_certificate add their certificates with expiry dates, mod_customcert without one. All are optional
 
-Ana completed fire safety on 5 January 2026. It ran out on 5 January, so she is 7 days overdue. She completed hand hygiene on 2 February 2026. That runs out on 2 February, in 21 days. You set an alert for 30 days before, so her manager got a message on 3 January and does not get the same one again.
-
-The start page shows the same for everybody: how many are overdue, and how many run out in the next 90 days.
-
-**A report for the ward manager**
-
-The ward manager should see their own twelve people and nobody else. Put these people into a cohort and assign it. The same report then has 240 rows for you and 12 for them. For this they need a role that may open reports but not see all learners; the guide explains how to make one.
-
-There are nine finished reports, for example for overdue training or work that waits for a grade. If none fits, drag the fields you need into a new one, such as department, licence number or last visit. It can be sent on fixed days, and each person gets only the learners they may see.
-
-**And when the auditor comes?**
-
-Order an audit packet for a course, a category or the site. You get a ZIP file with PDF and CSV files: completions, scores, attempts and estimated learning time. Your site signs it. If somebody changes one character later, the check on your site says which file it was.
-
-This is not a qualified electronic signature, and nobody can check it without your site. Your auditor decides if that is enough, so ask before you need it.
-
-**Two things Moodle does not record**
-
-Moodle does not measure how long somebody learns. The plugin estimates it from the log, and the result is rather too low than too high. Moodle also keeps only one completion for each person and course. If a course is repeated every year, last year's round is not in the list. Keep the packets if you need the history.
-
-**Do you use certificates?**
-
-You do not need a certificate plugin. Badges of Moodle are included. If tool_certificate or tool_certledger is installed, the certificates appear in reports with their expiry date. Those of mod_customcert appear without one, because that plugin stores none. It does not matter which plugin you install first. I have not tried it with real data from tool_certificate or mod_customcert.
-
-**The first half hour**
-
-Cron has to run, and completion has to be switched on in the courses. After the installation, open Site administration > Reports > CompliancePlus and enter the validity periods. Then open the report "Expiring within 90 days". Learning times follow when the hourly task has run for the first time.
-
-I tried it as a hospital with 240 learners and 1680 enrolments, in Chrome and Firefox. Larger sites, Safari and screen readers are not tried.
-
-**Tell your learners**
-
-The plugin keeps estimated learning times for each person, and a record of who exported what. People should know that such reports exist. The Privacy API exports and deletes the data, and files are deleted after 30 days. Nothing goes to another system unless an administrator allows a webhook to a certain server. Then it sends ids, and names only if you switch them on.
+*Limits: Learning time is an estimate. Moodle keeps one completion per course, so earlier rounds are missing. The signature is not a qualified electronic one. Not yet tried in Safari.*
 
 ## Pictures
 
