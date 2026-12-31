@@ -1,0 +1,49 @@
+name: Custom integration or sponsorship
+description: Ask for a connection to another system, an export schema or a certificate layout.
+labels: [enhancement, integration]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include personal data of learners or staff, passwords or tokens. This issue is public.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What do you need?
+      options:
+        - Connection to a CRM (Salesforce, HubSpot or similar)
+        - Connection to an HR or student information system (Workday, Banner or similar)
+        - Reporting to a licensing registry or state board
+        - Export schema (XML, CSV or similar)
+        - Certificate layout
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: system
+    attributes:
+      label: System and direction
+      description: Name of the system, and which data goes from Moodle to it or back.
+    validations:
+      required: true
+  - type: textarea
+    id: schema
+    attributes:
+      label: Schema or documentation
+      description: Links to a public API description or file format.
+  - type: dropdown
+    id: sponsor
+    attributes:
+      label: Can your organisation support the work?
+      options:
+        - Yes, as sponsor
+        - Yes, with testing or a test system
+        - Not at the moment
+  - type: input
+    id: plugin
+    attributes:
+      label: Plugin version
+  - type: input
+    id: moodle
+    attributes:
+      label: Moodle version
