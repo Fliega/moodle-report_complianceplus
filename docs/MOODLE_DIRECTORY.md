@@ -6,69 +6,62 @@ CompliancePlus: training reports and audit packets
 
 ## Short summary
 
-Compliance reports without SQL: drag-and-drop report builder, recertification and expiry tracking, seat time, audit packets as PDF and CSV, alerts, scheduled reports and webhooks. For Moodle 4.5 to 5.3.
+Compliance reports for Moodle: see whose mandatory training has expired or will soon, build reports without SQL, send alerts and hand auditors a signed packet with PDF and CSV files. For hospitals, companies and training teams, Moodle 4.5 to 5.3.
 
 ## Description
 
-CompliancePlus answers the questions that come before every audit: who has completed the mandatory training, whose certificate runs out next month, how long did people learn, and can we prove it? Reports are put together by dragging fields, without SQL and without a spreadsheet beside Moodle.
+All nurses on the ward have completed the fire safety course. Moodle says so, with a green tick for each of them. For some of them the tick is fourteen months old, and the training is valid for one year.
 
-It is made for hospitals, universities, training providers and companies that report on mandatory training, continuing education or accreditation. It works for the whole site, for a category or for a single course.
+Moodle does not know the second part. CompliancePlus is a report plugin that does. You tell it how long a course is valid, and it shows who is late, who will be soon, and who has to be told. It is made for people who answer for mandatory training: training managers, ward managers, compliance officers.
 
-### Report builder
+**What day is it?**
 
-- Drag fields into columns and conditions, and see a preview with real data.
-- Combine profile fields such as licence number or department with courses, enrolments, completion, grades, badges, certificates, visits and seat time.
-- Start from nine ready-made reports, among them expiring within 90 days, overdue, inactive learners and waiting for a grade.
-- Export as CSV, Excel, ODS, PDF, HTML or JSON.
+Say it is 12 January 2027. You entered 365 days for both of these courses.
 
-### Recertification and expiry
+Ana completed fire safety on 5 January 2026. It ran out on 5 January, so she is 7 days overdue. She completed hand hygiene on 2 February 2026. That runs out on 2 February, in 21 days. You set an alert for 30 days before, so her manager got a message on 3 January and does not get the same one again.
 
-- Set for each course how long a completion is valid.
-- See days until expiration, overdue learners and renewals within 30, 60 or 90 days.
+The start page shows the same for everybody: how many are overdue, and how many run out in the next 90 days.
 
-### Audit packets
+**A report for the ward manager**
 
-- Order a ZIP file with PDF and CSV documents for a course, a category or the site.
-- It holds identity and licence fields, enrolment and completion dates, scores, attempts, estimated seat time and grading times.
-- Checksums and a signature of your site show later whether a file was changed.
+The ward manager should see their own twelve people and nobody else. Put these people into a cohort and assign it. The same report then has 240 rows for you and 12 for them. For this they need a role that may open reports but not see all learners; the guide explains how to make one.
 
-### Alerts, scheduled reports and webhooks
+There are nine finished reports, for example for overdue training or work that waits for a grade. If none fits, drag the fields you need into a new one, such as department, licence number or last visit. It can be sent on fixed days, and each person gets only the learners they may see.
 
-- Get a message when learners are inactive, grading is late, a course is not completed, or a completion or certificate runs out.
-- Send reports on fixed days. Each recipient gets only the learners that person may see.
-- Send signed JSON messages to a CRM, HR system or automation tool.
+**And when the auditor comes?**
 
-### Department and client managers
+Order an audit packet for a course, a category or the site. You get a ZIP file with PDF and CSV files: completions, scores, attempts and estimated learning time. Your site signs it. If somebody changes one character later, the check on your site says which file it was.
 
-Assign cohorts to a person, and that person reports on their members only. This suits department heads, coordinators and contacts at client companies.
+This is not a qualified electronic signature, and nobody can check it without your site. Your auditor decides if that is enough, so ask before you need it.
 
-### Roles and rights
+**Two things Moodle does not record**
 
-Teachers can open reports of their courses. Editing teachers can also build, export and order packets. Managers set up alerts, validity periods and assigned cohorts. Learners have no access, except to the page that checks a packet. Separate groups, hidden grades, hidden activities and blind marking are respected.
+Moodle does not measure how long somebody learns. The plugin estimates it from the log, and the result is rather too low than too high. Moodle also keeps only one completion for each person and course. If a course is repeated every year, last year's round is not in the list. Keep the packets if you need the history.
 
-### Outside services
+**Do you use certificates?**
 
-None is needed. Webhooks are off until an administrator allows a host, and go only to allowed hosts over HTTPS.
+You do not need a certificate plugin. Badges of Moodle are included. If tool_certificate or tool_certledger is installed, the certificates appear in reports with their expiry date. Those of mod_customcert appear without one, because that plugin stores none. It does not matter which plugin you install first. I have not tried it with real data from tool_certificate or mod_customcert.
 
-### Privacy
+**The first half hour**
 
-The plugin stores estimated learning time by person, course and day, the reports, alerts and packets of staff, and an audit trail of exports. The Privacy API covers export and deletion. Files are deleted after 30 days. Webhooks hold only ids of learners and courses unless names are switched on. Tell learners that their activity is evaluated.
+Cron has to run, and completion has to be switched on in the courses. After the installation, open Site administration > Reports > CompliancePlus and enter the validity periods. Then open the report "Expiring within 90 days". Learning times follow when the hourly task has run for the first time.
 
-### Setting up
+I tried it as a hospital with 240 learners and 1680 enrolments, in Chrome and Firefox. Larger sites, Safari and screen readers are not tried.
 
-1. Install the plugin and make sure that cron runs and course completion is set up.
-2. Open Site administration > Reports > CompliancePlus and enter validity periods.
-3. Open a ready-made report, or copy it and adapt it.
+**Tell your learners**
 
-### Limits
+The plugin keeps estimated learning times for each person, and a record of who exported what. People should know that such reports exist. The Privacy API exports and deletes the data, and files are deleted after 30 days. Nothing goes to another system unless an administrator allows a webhook to a certain server. Then it sends ids, and names only if you switch them on.
 
-- Seat time is an estimate from the Moodle log, not a measurement.
-- Moodle keeps one completion for each learner and course. Earlier rounds are not listed.
-- The signature of a packet is checked on your site. It is not a qualified electronic signature. Whether a packet meets the rules of your board is for you to decide.
+## Pictures
 
-### Tests
+The first picture is the header drawing of the README as a still PNG. The others are screenshots of a running Moodle, in this order:
 
-Version 1.0.0 was checked with 69 unit tests on Moodle 4.5 and 5.3 (PostgreSQL, MariaDB and MySQL), 12 browser scenarios with accessibility checks, and a trial with 240 learners in 12 courses. These figures do not replace a trial on your own site.
+1. CompliancePlus. A calendar on 12 January: fire safety expired on 5 January and is 7 days overdue, hand hygiene expires on 2 February and the ward manager has been told, two later dates are not urgent.
+2. The start page: 1620 enrolments, 64 overdue, 72 that expire within 90 days, and ready-made reports for the usual questions.
+3. The report builder: choose what a row stands for, pick the fields from a list and put the columns in order.
+4. The audit list: completed courses with licence number, dates, grade, result and seat time, to download as a file.
+5. Audit packets: a ZIP file with PDF and CSV documents and checksums, for a chosen group and period.
+6. Alerts and deliveries: rules that tell people about expired certificates, inactive learners or late marking, with the last run.
 
 ## Tags
 
