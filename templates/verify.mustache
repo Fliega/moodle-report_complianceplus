@@ -1,0 +1,58 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template report_complianceplus/verify
+
+    Checks a packet.
+
+    Example context (json):
+    {
+        "form": "",
+        "result": {
+            "good": true,
+            "changed": false,
+            "title": "Unchanged",
+            "text": "",
+            "reference": "CP-1",
+            "created": "1/01/26",
+            "files": [
+                {
+                    "name": "learners.csv",
+                    "good": true
+                }
+            ],
+            "hasfiles": true
+        }
+    }
+}}
+<div class="cplus-page">
+    <h2>{{#str}}verify, report_complianceplus{{/str}}</h2>
+    <p class="cplus-lead">{{#str}}verify_desc, report_complianceplus{{/str}}</p>
+    {{#result}}
+        <div class="alert {{#good}}alert-success{{/good}}{{^good}}{{#changed}}alert-danger{{/changed}}{{^changed}}alert-warning{{/changed}}{{/good}}" role="status">
+            <strong>{{title}}</strong>
+            <div>{{text}}</div>
+            {{#reference}}<div>{{#str}}verify_reference, report_complianceplus{{/str}} {{reference}}, {{created}}</div>{{/reference}}
+            {{#hasfiles}}
+                <ul>
+                    {{#files}}<li>{{name}}: {{#good}}{{#str}}verify_same, report_complianceplus{{/str}}{{/good}}{{^good}}{{#str}}verify_different, report_complianceplus{{/str}}{{/good}}</li>{{/files}}
+                </ul>
+            {{/hasfiles}}
+        </div>
+    {{/result}}
+    <div class="cplus-card cplus-form">{{{form}}}</div>
+</div>

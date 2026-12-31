@@ -1,0 +1,134 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template report_complianceplus/builder
+
+    Report builder. The lists are filled by the module report_complianceplus/builder.
+
+    Example context (json):
+    {
+        "id": 0,
+        "contextid": 1,
+        "name": "",
+        "description": "",
+        "shared": false,
+        "definition": "{ }",
+        "rowtypes": [
+            {
+                "key": "user",
+                "name": "Learner",
+                "description": "One row per learner",
+                "selected": true
+            }
+        ],
+        "cohorts": [
+            {
+                "id": 1,
+                "name": "Nurses",
+                "selected": false
+            }
+        ],
+        "hascohorts": true,
+        "learnersonly": true,
+        "matchany": false,
+        "backurl": "#"
+    }
+}}
+<div class="cplus-page cplus-builder" data-region="report_complianceplus-builder" data-id="{{id}}" data-contextid="{{contextid}}" data-definition="{{definition}}">
+    <noscript><div class="alert alert-warning">{{#str}}builder_nojs, report_complianceplus{{/str}}</div></noscript>
+    <div class="cplus-card cplus-basics">
+        <div>
+            <label class="form-label" for="cplus-name">{{#str}}name, core{{/str}}</label>
+            <input class="form-control" id="cplus-name" data-field="name" maxlength="255" value="{{name}}" autocomplete="off">
+        </div>
+        <div>
+            <label class="form-label" for="cplus-description">{{#str}}description, core{{/str}}</label>
+            <input class="form-control" id="cplus-description" data-field="description" maxlength="1000" value="{{description}}" autocomplete="off">
+        </div>
+        <fieldset class="cplus-rowtypes">
+            <legend>{{#str}}builder_rowtype, report_complianceplus{{/str}}</legend>
+            {{#rowtypes}}
+                <label class="cplus-choice"><input type="radio" name="cplus-rowtype" value="{{key}}"{{#selected}} checked{{/selected}}> <span><strong>{{name}}</strong> <small>{{description}}</small></span></label>
+            {{/rowtypes}}
+        </fieldset>
+        <div class="cplus-switches">
+            {{#hascohorts}}
+                <div>
+                    <label class="form-label" for="cplus-cohort">{{#str}}builder_cohort, report_complianceplus{{/str}}</label>
+                    <select class="form-select" id="cplus-cohort" data-field="cohortid">
+                        <option value="0">{{#str}}packet_allcohorts, report_complianceplus{{/str}}</option>
+                        {{#cohorts}}<option value="{{id}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/cohorts}}
+                    </select>
+                </div>
+            {{/hascohorts}}
+            <label class="cplus-check"><input type="checkbox" data-field="learnersonly"{{#learnersonly}} checked{{/learnersonly}}> {{#str}}builder_learnersonly, report_complianceplus{{/str}}</label>
+            <label class="cplus-check"><input type="checkbox" data-field="shared"{{#shared}} checked{{/shared}}> {{#str}}builder_shared, report_complianceplus{{/str}}</label>
+        </div>
+    </div>
+    <div class="cplus-split">
+        <section class="cplus-card cplus-palette" aria-labelledby="cplus-fields">
+            <h3 id="cplus-fields">{{#str}}builder_fields, report_complianceplus{{/str}}</h3>
+            <label class="visually-hidden" for="cplus-search">{{#str}}builder_search, report_complianceplus{{/str}}</label>
+            <input class="form-control" id="cplus-search" type="search" placeholder="{{#str}}builder_search, report_complianceplus{{/str}}" autocomplete="off">
+            <div class="cplus-groups" data-region="palette" aria-busy="true">{{#str}}loading, core{{/str}}</div>
+        </section>
+        <div class="cplus-work">
+            <section class="cplus-card" data-drop="columns" aria-labelledby="cplus-columns">
+                <h3 id="cplus-columns">{{#str}}builder_columns, report_complianceplus{{/str}}</h3>
+                <p class="cplus-meta">{{#str}}builder_columns_desc, report_complianceplus{{/str}}</p>
+                <div data-region="columns"></div>
+            </section>
+            <section class="cplus-card" data-drop="filters" aria-labelledby="cplus-filters">
+                <div class="cplus-bar">
+                    <h3 id="cplus-filters">{{#str}}builder_filters, report_complianceplus{{/str}}</h3>
+                    <div>
+                        <label class="visually-hidden" for="cplus-match">{{#str}}builder_match, report_complianceplus{{/str}}</label>
+                        <select class="form-select form-select-sm" id="cplus-match" data-field="match">
+                            <option value="all">{{#str}}builder_matchall, report_complianceplus{{/str}}</option>
+                            <option value="any"{{#matchany}} selected{{/matchany}}>{{#str}}builder_matchany, report_complianceplus{{/str}}</option>
+                        </select>
+                    </div>
+                </div>
+                <p class="cplus-meta">{{#str}}builder_filters_desc, report_complianceplus{{/str}}</p>
+                <div data-region="filters"></div>
+                <div class="cplus-inline">
+                    <label class="visually-hidden" for="cplus-addfilter">{{#str}}builder_addfilter, report_complianceplus{{/str}}</label>
+                    <select class="form-select" id="cplus-addfilter" data-region="addfilter"></select>
+                </div>
+            </section>
+            <div class="cplus-card cplus-inline">
+                <label id="cplus-sortlabel" for="cplus-sort">{{#str}}builder_sort, report_complianceplus{{/str}}</label>
+                <select class="form-select" id="cplus-sort" data-region="sort"></select>
+                <label class="visually-hidden" for="cplus-dir">{{#str}}builder_direction, report_complianceplus{{/str}}</label>
+                <select class="form-select" id="cplus-dir" data-region="dir">
+                    <option value="asc">{{#str}}asc, core{{/str}}</option>
+                    <option value="desc">{{#str}}desc, core{{/str}}</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    <section class="cplus-card" aria-labelledby="cplus-previewtitle">
+        <h3 id="cplus-previewtitle">{{#str}}builder_preview, report_complianceplus{{/str}}</h3>
+        <div data-region="preview" aria-live="polite"></div>
+    </section>
+    <div class="visually-hidden" role="status" data-region="status"></div>
+    <div class="alert alert-danger" role="alert" data-region="error" hidden></div>
+    <div class="cplus-actions">
+        <button class="btn btn-primary" type="button" data-action="save">{{#str}}builder_save, report_complianceplus{{/str}}</button>
+        <a class="btn btn-outline-secondary" href="{{backurl}}" data-action="cancel">{{#str}}cancel, core{{/str}}</a>
+    </div>
+</div>

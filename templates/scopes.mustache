@@ -1,0 +1,75 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template report_complianceplus/scopes
+
+    People and the cohorts they may report on.
+
+    Example context (json):
+    {
+        "form": "",
+        "action": "#",
+        "sesskey": "abc",
+        "people": [
+            {
+                "userid": 3,
+                "person": "Ann Lee",
+                "cohorts": [
+                    {
+                        "id": 1,
+                        "name": "Nurses",
+                        "remove": "Take Nurses away"
+                    }
+                ]
+            }
+        ],
+        "haspeople": true,
+        "pages": "",
+        "notice": ""
+    }
+}}
+<div class="cplus-page">
+    <section class="cplus-card cplus-form" aria-labelledby="cplus-assign">
+        <h3 id="cplus-assign">{{#str}}scopes_new, report_complianceplus{{/str}}</h3>
+        {{{form}}}
+    </section>
+    {{^haspeople}}<p class="cplus-empty">{{#str}}scopes_none, report_complianceplus{{/str}}</p>{{/haspeople}}
+    {{#haspeople}}
+        <ul class="cplus-list">
+            {{#people}}
+                <li class="cplus-item">
+                    <span class="cplus-itemname">{{person}}</span>
+                    <ul class="cplus-actions">
+                        {{#cohorts}}
+                            <li>
+                                <form method="post" action="{{action}}">
+                                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                                    <input type="hidden" name="remove" value="{{userid}}">
+                                    <input type="hidden" name="cohortid" value="{{id}}">
+                                    <span class="cplus-pill cplus-info">{{name}}</span>
+                                    <button class="cplus-icon" type="submit" aria-label="{{remove}}"><span aria-hidden="true">&#215;</span></button>
+                                </form>
+                            </li>
+                        {{/cohorts}}
+                    </ul>
+                </li>
+            {{/people}}
+        </ul>
+    {{/haspeople}}
+    {{{pages}}}
+    {{{notice}}}
+</div>

@@ -1,0 +1,44 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template report_complianceplus/support
+
+    Support, roadmap and custom integrations.
+
+    Example context (json):
+    {
+        "links": [
+            {
+                "name": "Submit a feature request",
+                "description": "Tell what is missing",
+                "url": "#"
+            }
+        ]
+    }
+}}
+<div class="cplus-page">
+    <p class="cplus-lead">{{#str}}support_text, report_complianceplus{{/str}}</p>
+    <ul class="cplus-cards">
+        {{#links}}
+            <li class="cplus-card">
+                <a class="cplus-cardlink" href="{{url}}" target="_blank" rel="noopener noreferrer">{{name}}</a>
+                <p>{{description}}</p>
+            </li>
+        {{/links}}
+    </ul>
+    <p class="cplus-meta">{{#str}}support_privacy, report_complianceplus{{/str}}</p>
+</div>

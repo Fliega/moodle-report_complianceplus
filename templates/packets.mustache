@@ -1,0 +1,77 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template report_complianceplus/packets
+
+    Form for a packet and the files of the person.
+
+    Example context (json):
+    {
+        "form": "",
+        "files": [
+            {
+                "id": 1,
+                "reference": "CP-20260101-AB",
+                "name": "Audit packet",
+                "kind": "Audit packet",
+                "status": "Ready",
+                "open": false,
+                "error": "",
+                "rows": "12",
+                "created": "1/01/26",
+                "expires": "31/01/26",
+                "url": "#",
+                "checksum": "0a1b"
+            }
+        ],
+        "hasfiles": true,
+        "verifyurl": "#",
+        "notice": ""
+    }
+}}
+<div class="cplus-page">
+    <section class="cplus-card cplus-form" aria-labelledby="cplus-order">
+        <h3 id="cplus-order">{{#str}}packet_new, report_complianceplus{{/str}}</h3>
+        {{{form}}}
+    </section>
+    <section aria-labelledby="cplus-files">
+        <div class="cplus-bar">
+            <h3 id="cplus-files">{{#str}}files, report_complianceplus{{/str}}</h3>
+            <a href="{{verifyurl}}">{{#str}}verify, report_complianceplus{{/str}}</a>
+        </div>
+        {{^hasfiles}}<p class="cplus-empty">{{#str}}files_none, report_complianceplus{{/str}}</p>{{/hasfiles}}
+        {{#hasfiles}}
+            <ul class="cplus-list" data-region="report_complianceplus-files">
+                {{#files}}
+                    <li class="cplus-item"{{#open}} data-waiting="{{id}}"{{/open}}>
+                        <div class="cplus-itemtext">
+                            <span class="cplus-itemname">{{name}}</span>
+                            <span class="cplus-pill{{#url}} cplus-success{{/url}}{{#error}} cplus-danger{{/error}}{{#open}} cplus-info{{/open}}">{{status}}</span>
+                            <div class="cplus-meta">{{kind}} &middot; {{reference}} &middot; {{created}}{{#rows}} &middot; {{#str}}filerows, report_complianceplus{{/str}} {{rows}}{{/rows}}{{#expires}} &middot; {{#str}}fileexpires, report_complianceplus{{/str}} {{expires}}{{/expires}}</div>
+                            {{#checksum}}<div class="cplus-meta cplus-code">SHA-256 {{checksum}}</div>{{/checksum}}
+                            {{#error}}<div>{{error}}</div>{{/error}}
+                        </div>
+                        <div class="cplus-actions">
+                            {{#url}}<a class="btn btn-outline-primary btn-sm" href="{{url}}">{{#str}}download, core{{/str}}<span class="visually-hidden"> {{name}} {{reference}}</span></a>{{/url}}
+                        </div>
+                    </li>
+                {{/files}}
+            </ul>
+        {{/hasfiles}}
+    </section>
+    {{{notice}}}
+</div>

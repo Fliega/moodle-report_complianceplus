@@ -1,0 +1,90 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template report_complianceplus/schedules
+
+    Alerts and deliveries of a place.
+
+    Example context (json):
+    {
+        "action": "#",
+        "sesskey": "abc",
+        "notice": "",
+        "groups": [
+            {
+                "title": "Alerts",
+                "empty": "None",
+                "hasitems": true,
+                "newurl": "#",
+                "new": "New alert",
+                "items": [
+                    {
+                        "id": 1,
+                        "name": "Inactive",
+                        "what": "Inactive: 14 days",
+                        "frequency": "Daily",
+                        "recipients": 2,
+                        "webhook": true,
+                        "enabled": true,
+                        "next": "2/01/26",
+                        "last": "",
+                        "status": "Not run yet",
+                        "problem": false,
+                        "editurl": "#",
+                        "confirm": "Delete?"
+                    }
+                ]
+            }
+        ]
+    }
+}}
+<div class="cplus-page">
+    {{#groups}}
+        <section>
+            <div class="cplus-bar">
+                <h3>{{title}}</h3>
+                <a class="btn btn-primary" href="{{newurl}}">{{new}}</a>
+            </div>
+            {{^hasitems}}<p class="cplus-empty">{{empty}}</p>{{/hasitems}}
+            {{#hasitems}}
+                <ul class="cplus-list">
+                    {{#items}}
+                        <li class="cplus-item">
+                            <div class="cplus-itemtext">
+                                <a class="cplus-itemname" href="{{editurl}}">{{name}}</a>
+                                {{#enabled}}<span class="cplus-pill cplus-success">{{#str}}schedule_active, report_complianceplus{{/str}}</span>{{/enabled}}
+                                {{^enabled}}<span class="cplus-pill">{{#str}}schedule_off, report_complianceplus{{/str}}</span>{{/enabled}}
+                                {{#webhook}}<span class="cplus-pill cplus-info">{{#str}}schedule_haswebhook, report_complianceplus{{/str}}</span>{{/webhook}}
+                                <div>{{what}}</div>
+                                <div class="cplus-meta">{{frequency}} &middot; {{#str}}schedule_count, report_complianceplus{{/str}} {{recipients}}{{#next}} &middot; {{#str}}schedule_next, report_complianceplus{{/str}} {{next}}{{/next}}</div>
+                                <div class="{{#problem}}cplus-problem{{/problem}}{{^problem}}cplus-meta{{/problem}}">{{#last}}{{last}}: {{/last}}{{status}}</div>
+                            </div>
+                            <form class="cplus-actions" method="post" action="{{action}}">
+                                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                                <input type="hidden" name="id" value="{{id}}">
+                                {{#webhook}}<button class="btn btn-outline-secondary btn-sm" name="action" value="test">{{#str}}schedule_test, report_complianceplus{{/str}}<span class="visually-hidden"> {{name}}</span></button>{{/webhook}}
+                                <button class="btn btn-outline-secondary btn-sm" name="action" value="toggle">{{#enabled}}{{#str}}schedule_pause, report_complianceplus{{/str}}{{/enabled}}{{^enabled}}{{#str}}schedule_resume, report_complianceplus{{/str}}{{/enabled}}<span class="visually-hidden"> {{name}}</span></button>
+                                <button class="btn btn-outline-danger btn-sm" name="action" value="delete" data-modal="confirmation" data-modal-type="delete" data-modal-content="{{confirm}}" data-modal-yes-button="{{#str}}delete, core{{/str}}">{{#str}}delete, core{{/str}}<span class="visually-hidden"> {{name}}</span></button>
+                            </form>
+                        </li>
+                    {{/items}}
+                </ul>
+            {{/hasitems}}
+        </section>
+    {{/groups}}
+    {{{notice}}}
+</div>

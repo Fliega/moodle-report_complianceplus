@@ -1,0 +1,49 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template report_complianceplus/header
+
+    Tabs, title and place of a page.
+
+    Example context (json):
+    {
+        "tabs": [
+            {
+                "name": "Reports",
+                "url": "#",
+                "active": true
+            }
+        ],
+        "title": "Reports",
+        "subtitle": "",
+        "scope": "Whole site"
+    }
+}}
+<div class="cplus-head">
+    <nav aria-label="{{#str}}pluginname, report_complianceplus{{/str}}">
+        <ul class="cplus-tabs">
+            {{#tabs}}
+                <li><a class="cplus-tab{{#active}} cplus-tab-active{{/active}}" href="{{url}}"{{#active}} aria-current="page"{{/active}}>{{name}}</a></li>
+            {{/tabs}}
+        </ul>
+    </nav>
+    <div class="cplus-title">
+        <h2>{{title}}</h2>
+        <span class="cplus-scope">{{scope}}</span>
+    </div>
+    {{#subtitle}}<p class="cplus-lead">{{subtitle}}</p>{{/subtitle}}
+</div>

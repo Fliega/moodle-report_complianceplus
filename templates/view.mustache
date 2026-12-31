@@ -1,0 +1,74 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template report_complianceplus/view
+
+    A report with its actions.
+
+    Example context (json):
+    {
+        "table": {
+            "hasrows": false,
+            "columns": [],
+            "rows": []
+        },
+        "count": "0 rows",
+        "editurl": "#",
+        "copyurl": "#",
+        "exporturl": "#",
+        "formats": [
+            {
+                "key": "csv",
+                "name": "CSV"
+            }
+        ],
+        "hasformats": true,
+        "hidden": [
+            {
+                "name": "id",
+                "value": 1
+            }
+        ],
+        "missing": false,
+        "pages": ""
+    }
+}}
+<div class="cplus-page">
+    <div class="cplus-bar">
+        <span class="cplus-count">{{count}}</span>
+        <div class="cplus-actions">
+            {{#editurl}}<a class="btn btn-outline-secondary" href="{{editurl}}">{{#str}}edit, core{{/str}}</a>{{/editurl}}
+            {{#copyurl}}<a class="btn btn-outline-secondary" href="{{copyurl}}">{{#str}}customise, report_complianceplus{{/str}}</a>{{/copyurl}}
+            {{#hasformats}}
+                <form class="cplus-export" method="post" action="{{exporturl}}">
+                    {{#hidden}}<input type="hidden" name="{{name}}" value="{{value}}">{{/hidden}}
+                    <label class="visually-hidden" for="cplus-format">{{#str}}schedule_format, report_complianceplus{{/str}}</label>
+                    <select class="form-select" id="cplus-format" name="format">
+                        {{#formats}}<option value="{{key}}">{{name}}</option>{{/formats}}
+                    </select>
+                    <button class="btn btn-primary" type="submit">{{#str}}download, core{{/str}}</button>
+                </form>
+            {{/hasformats}}
+        </div>
+    </div>
+    {{#missing}}<div class="alert alert-warning">{{#str}}missing, report_complianceplus{{/str}}</div>{{/missing}}
+    {{#table}}
+        {{#hasrows}}{{> report_complianceplus/table }}{{/hasrows}}
+        {{^hasrows}}<p class="cplus-empty">{{#str}}norows, report_complianceplus{{/str}}</p>{{/hasrows}}
+    {{/table}}
+    {{{pages}}}
+</div>

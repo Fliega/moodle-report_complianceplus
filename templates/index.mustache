@@ -1,0 +1,110 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template report_complianceplus/index
+
+    Start page.
+
+    Example context (json):
+    {
+        "contextid": 1,
+        "sesskey": "abc",
+        "action": "#",
+        "newurl": "#",
+        "presets": [
+            {
+                "key": "completion",
+                "name": "Course completion",
+                "description": "Who has completed what",
+                "url": "#"
+            }
+        ],
+        "reports": [
+            {
+                "id": 1,
+                "name": "Nurses",
+                "description": "",
+                "rowtype": "Enrolment",
+                "owner": "Ann Lee",
+                "shared": true,
+                "modified": "1/02/26",
+                "url": "#",
+                "editurl": "#",
+                "copyurl": "#",
+                "confirm": "Delete Nurses?"
+            }
+        ],
+        "hasreports": true,
+        "nolearners": false,
+        "seattime": "Times are up to date until 10:00"
+    }
+}}
+<div class="cplus-page" data-region="report_complianceplus-overview" data-contextid="{{contextid}}">
+    {{#nolearners}}
+        <div class="alert alert-info">{{#str}}nolearners, report_complianceplus{{/str}}</div>
+    {{/nolearners}}
+    <div class="cplus-next" data-region="next" aria-live="polite" hidden></div>
+    <div data-region="tiles" aria-busy="true">
+        <div class="cplus-tile cplus-tile-wait">{{#str}}loading, core{{/str}}</div>
+    </div>
+    <section aria-labelledby="cplus-ready">
+        <h3 id="cplus-ready">{{#str}}presets, report_complianceplus{{/str}}</h3>
+        <ul class="cplus-cards">
+            {{#presets}}
+                <li class="cplus-card">
+                    <a class="cplus-cardlink" href="{{url}}">{{name}}</a>
+                    <p>{{description}}</p>
+                </li>
+            {{/presets}}
+        </ul>
+    </section>
+    <section aria-labelledby="cplus-saved">
+        <div class="cplus-bar">
+            <h3 id="cplus-saved">{{#str}}reports, report_complianceplus{{/str}}</h3>
+            {{#newurl}}<a class="btn btn-primary" href="{{newurl}}">{{#str}}builder_new, report_complianceplus{{/str}}</a>{{/newurl}}
+        </div>
+        {{^hasreports}}
+            <p class="cplus-empty">{{#str}}reports_none, report_complianceplus{{/str}}</p>
+        {{/hasreports}}
+        {{#hasreports}}
+            <ul class="cplus-list">
+                {{#reports}}
+                    <li class="cplus-item">
+                        <div class="cplus-itemtext">
+                            <a class="cplus-itemname" href="{{url}}">{{name}}</a>
+                            {{#shared}}<span class="cplus-pill cplus-info">{{#str}}shared, report_complianceplus{{/str}}</span>{{/shared}}
+                            {{#description}}<div>{{description}}</div>{{/description}}
+                            <div class="cplus-meta">{{rowtype}} &middot; {{owner}} &middot; {{modified}}</div>
+                        </div>
+                        <div class="cplus-actions">
+                            {{#editurl}}<a class="btn btn-outline-secondary btn-sm" href="{{editurl}}">{{#str}}edit, core{{/str}}<span class="visually-hidden"> {{name}}</span></a>{{/editurl}}
+                            {{#copyurl}}<a class="btn btn-outline-secondary btn-sm" href="{{copyurl}}">{{#str}}report_copy, report_complianceplus{{/str}}<span class="visually-hidden"> {{name}}</span></a>{{/copyurl}}
+                            {{#editurl}}
+                                <form method="post" action="{{action}}">
+                                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                                    <input type="hidden" name="delete" value="{{id}}">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm" data-modal="confirmation" data-modal-type="delete" data-modal-content="{{confirm}}" data-modal-yes-button="{{#str}}delete, core{{/str}}">{{#str}}delete, core{{/str}}<span class="visually-hidden"> {{name}}</span></button>
+                                </form>
+                            {{/editurl}}
+                        </div>
+                    </li>
+                {{/reports}}
+            </ul>
+        {{/hasreports}}
+    </section>
+    <p class="cplus-meta">{{seattime}}</p>
+</div>
