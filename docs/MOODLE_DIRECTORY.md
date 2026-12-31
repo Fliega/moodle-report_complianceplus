@@ -10,7 +10,7 @@ Compliance reports for Moodle: see whose mandatory training has expired or will 
 
 ## Description
 
-`Report` `report/complianceplus`
+`Report [report/complianceplus]`
 
 Everybody has completed the fire safety course, but for whom is it still valid? CompliancePlus is a Moodle report for training managers, ward managers and compliance officers. It needs no other plugin.
 
