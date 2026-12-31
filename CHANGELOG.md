@@ -3,6 +3,14 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-31
+
+### Fixed
+
+- Percentage and maximum of a course or category total count against the work that was marked, as in the gradebook. The percentage was too low
+  while work was still ungraded.
+- "1 rows" above a report with one line reads "Rows: 1".
+
 ## [1.0.0] - 2026-12-31
 
 First release.
