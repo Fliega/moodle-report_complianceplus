@@ -31,6 +31,13 @@ vendor/bin/phpunit --testsuite report_complianceplus_testsuite
 php admin/tool/behat/cli/run.php --tags=@report_complianceplus
 ```
 
+The scripts of the pages have tests of their own. They need Node.js 22.15 or later and no Moodle; run them in the folder of the
+plugin:
+
+```bash
+node --test 'tests/js/*.test.mjs'
+```
+
 The [test plan](docs/TEST_PLAN.md) has the cases to try by hand, the test data and the trial with 240 learners. Add a case for
 each new feature and each fixed bug.
 

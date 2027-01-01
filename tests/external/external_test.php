@@ -226,4 +226,66 @@ final class external_test extends \advanced_testcase {
         $this->expectException(\dml_missing_record_exception::class);
         $this->call('get_packet', ['id' => $packet['id']]);
     }
+
+    /**
+     * Private reports of others, reports of another course and cohorts one does not know stay closed, whatever id is sent.
+     */
+    public function test_foreign_ids(): void {
+        $plugin = $this->getDataGenerator()->get_plugin_generator('report_complianceplus');
+        $other = $this->getDataGenerator()->create_course();
+        $private = $plugin->create_report(['contextid' => $this->context->id, 'ownerid' => $this->people['editingteacher']->id]);
+        $elsewhere = $plugin->create_report(['contextid' => \context_course::instance($other->id)->id, 'is_public' => 1]);
+        $cohort = $this->getDataGenerator()->create_cohort();
+        $second = $this->getDataGenerator()->create_and_enrol($this->course, 'editingteacher');
+        $save = ['contextid' => $this->context->id, 'name' => 'Mine now', 'description' => '', 'shared' => true,
+            'definition' => $this->definition()];
+        $this->setUser($second);
+        $this->assertSame([], $this->call('list_reports', ['contextid' => $this->context->id])['reports']);
+        $calls = [
+            ['get_report_data', ['contextid' => $this->context->id, 'reportid' => $private->id]],
+            ['get_report_data', ['contextid' => $this->context->id, 'reportid' => $elsewhere->id]],
+            ['save_report', ['id' => $private->id] + $save],
+            ['save_report', ['id' => $elsewhere->id] + $save],
+            ['delete_report', ['id' => $private->id]],
+            ['delete_report', ['id' => $elsewhere->id]],
+            ['preview_report', ['contextid' => $this->context->id, 'definition' => $this->definition(['cohortid' => $cohort->id])]],
+            ['request_packet', ['contextid' => $this->context->id, 'cohortid' => $cohort->id]],
+        ];
+        foreach ($calls as [$name, $args]) {
+            try {
+                $this->call($name, $args);
+                $this->fail("$name " . json_encode($args));
+            } catch (\moodle_exception $e) {
+                $codes = ['error_noreport', 'error_cohort', 'requireloginerror', 'nopermissions'];
+                $this->assertContains($e->errorcode, $codes, $name);
+            }
+        }
+        global $DB;
+        $this->assertEquals([$private, $elsewhere], array_values($DB->get_records('report_complianceplus_defs', null, 'id')));
+    }
+
+    /**
+     * What people type arrives as they have typed it. Moodle's cleaning of texts would cut everything after "<".
+     */
+    public function test_typed_texts(): void {
+        global $DB;
+        $this->setUser($this->people['editingteacher']);
+        $name = 'Risk p<0.05 & <b>late</b>';
+        $saved = $this->call('save_report', ['contextid' => $this->context->id, 'id' => 0, 'name' => " $name\x07\n",
+            'description' => "Only n<10,\nno others", 'shared' => false, 'definition' => $this->definition()]);
+        $record = $DB->get_record('report_complianceplus_defs', ['id' => $saved['id']]);
+        $this->assertSame([$name, 'Only n<10, no others'], [$record->name, $record->description]);
+        $this->assertSame($name, $this->call('list_reports', ['contextid' => $this->context->id])['reports'][0]['name']);
+        $packet = $this->call('request_packet', ['contextid' => $this->context->id, 'title' => $name]);
+        $params = json_decode($DB->get_field('report_complianceplus_packets', 'params_json', ['id' => $packet['id']]));
+        $this->assertSame($name, $params->title);
+
+        $long = str_repeat('é', 300);
+        $saved = $this->call('save_report', ['contextid' => $this->context->id, 'id' => $saved['id'], 'name' => $long,
+            'description' => '', 'shared' => false, 'definition' => $this->definition()]);
+        $this->assertSame(str_repeat('é', 255), $DB->get_field('report_complianceplus_defs', 'name', ['id' => $saved['id']]));
+        $this->expectExceptionMessage(get_string('error_noname', 'report_complianceplus'));
+        $this->call('save_report', ['contextid' => $this->context->id, 'id' => 0, 'name' => " \n ", 'description' => '',
+            'shared' => false, 'definition' => $this->definition()]);
+    }
 }

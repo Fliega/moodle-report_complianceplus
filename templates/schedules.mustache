@@ -82,7 +82,7 @@
                                 <input type="hidden" name="sesskey" value="{{sesskey}}">
                                 <input type="hidden" name="id" value="{{id}}">
                                 {{#webhook}}<button class="btn btn-outline-secondary btn-sm" name="action" value="test">{{#str}}schedule_test, report_complianceplus{{/str}}<span class="visually-hidden"> {{name}}</span></button>{{/webhook}}
-                                <button class="btn btn-outline-secondary btn-sm" name="action" value="toggle">{{#enabled}}{{#str}}schedule_pause, report_complianceplus{{/str}}{{/enabled}}{{^enabled}}{{#str}}schedule_resume, report_complianceplus{{/str}}{{/enabled}}<span class="visually-hidden"> {{name}}</span></button>
+                                <button class="btn btn-outline-secondary btn-sm" name="action" value="{{#enabled}}pause{{/enabled}}{{^enabled}}resume{{/enabled}}">{{#enabled}}{{#str}}schedule_pause, report_complianceplus{{/str}}{{/enabled}}{{^enabled}}{{#str}}schedule_resume, report_complianceplus{{/str}}{{/enabled}}<span class="visually-hidden"> {{name}}</span></button>
                                 <button class="btn btn-outline-danger btn-sm" name="action" value="delete" data-modal="confirmation" data-modal-type="delete" data-modal-content="{{confirm}}" data-modal-yes-button="{{#str}}delete, core{{/str}}">{{#str}}delete, core{{/str}}<span class="visually-hidden"> {{name}}</span></button>
                             </form>
                         </li>

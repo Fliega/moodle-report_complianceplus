@@ -44,6 +44,14 @@ class delivery {
             throw new \moodle_exception('error_noreport', 'report_complianceplus');
         }
         $definition = definition::from_record($report);
+        // What an interrupted run has left unfinished was never sent. It is made again below.
+        $DB->set_field_select(
+            'report_complianceplus_packets',
+            'status',
+            'failed',
+            "schedid = ? AND status IN ('waiting', 'running')",
+            [$sched->id]
+        );
         $sent = 0;
         $problem = null;
         foreach (schedule_store::recipients($sched) as $recipient) {
@@ -52,7 +60,8 @@ class delivery {
             if (
                 $DB->record_exists_select(
                     'report_complianceplus_packets',
-                    "schedid = :schedid AND runtime = :runtime AND userid = :userid AND status <> 'failed'",
+                    "schedid = :schedid AND runtime = :runtime AND userid = :userid
+                        AND status IN ('ready', 'expired')",
                     $done
                 )
             ) {
@@ -92,7 +101,9 @@ class delivery {
             $file = file_store::finish($record, $path, $rows);
             messenger::delivery($recipient, $sched, $rows ? $record : null, $rows && $sched->attach ? $file : null);
         } catch (\Throwable $e) {
-            file_store::fail($record, $e->getMessage());
+            // The recipient reads this. Faults of the code or the server are for the log of the task only.
+            file_store::fail($record, $e instanceof \moodle_exception ? $e->getMessage()
+                : get_string('error_unexpected', 'report_complianceplus'));
             audit_log::add($context, 'delivery', 'failed', (int) $recipient->id, 0, ['schedid' => $sched->id,
                 'reportid' => $sched->reportid, 'packetid' => $record->id]);
             throw $e;

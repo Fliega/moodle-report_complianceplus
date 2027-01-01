@@ -57,10 +57,11 @@ them on. There are also [web services](docs/GUIDE.md#web-services). For a schema
 
 <br>
 
-| What | How much (version 1.0.1; the rows marked * were measured with 1.0.0) |
+| What | How much (version 1.0.2; the rows marked * were measured with 1.0.0) |
 |---|---|
-| Unit tests | 70 tests with 3,521 checks, Moodle 5.3 (PostgreSQL, MariaDB) and 4.5 (PostgreSQL) |
-| Browser tests | 12 scenarios with 192 steps in Firefox on Moodle 5.3, with accessibility checks; in Chrome with version 1.0.0 |
+| Unit tests | 90 tests with 3,655 checks, Moodle 4.5 and 5.3, each with PostgreSQL and MariaDB |
+| Browser tests | 22 scenarios with 364 steps in Chrome on Moodle 4.5 and 5.3, with accessibility checks; in Firefox with version 1.0.1 |
+| JavaScript tests | 31 tests, also with a server that refuses, hangs or has ended the login |
 | Trial with a hospital * | 240 learners, 12 courses, 1,680 enrolments, 40,824 log entries, seven people with different rights |
 | Audit packet of the whole site * | nine PDF files for 1,680 enrolments, made in 9 seconds with 77 MB of memory |
 | Changed packet * | one changed character in a CSV file was found, and the file was named |

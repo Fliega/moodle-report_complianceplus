@@ -22,10 +22,10 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {call as fetchMany} from 'core/ajax';
 import Pending from 'core/pending';
 import {render} from 'core/templates';
 import {getString} from 'core/str';
+import {request} from 'report_complianceplus/request';
 
 /**
  * Shows figures and the next step.
@@ -38,10 +38,7 @@ export const init = async() => {
     const pending = new Pending('report_complianceplus/overview');
     const tiles = root.querySelector('[data-region="tiles"]');
     try {
-        const data = await Promise.resolve(fetchMany([{
-            methodname: 'report_complianceplus_get_overview',
-            args: {contextid: Number(root.dataset.contextid)},
-        }])[0]);
+        const data = await request('get_overview', {contextid: Number(root.dataset.contextid)});
         tiles.innerHTML = await render('report_complianceplus/tiles', data);
         const next = root.querySelector('[data-region="next"]');
         next.hidden = false;

@@ -20,6 +20,7 @@ namespace report_complianceplus;
 #[\PHPUnit\Framework\Attributes\CoversClass(\report_complianceplus\local\validity::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\report_complianceplus\local\scope_store::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\report_complianceplus\hook\collect_fields::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\report_complianceplus\local\overview::class)]
 /**
  * Texts, capabilities, settings and links of the plugin.
  *
@@ -31,6 +32,8 @@ namespace report_complianceplus;
  * @covers     \report_complianceplus\local\validity
  * @covers     \report_complianceplus\local\scope_store
  * @covers     \report_complianceplus\hook\collect_fields
+ * @covers     \report_complianceplus\local\overview
+ * @covers     \report_complianceplus\local\page
  */
 final class plugin_test extends \advanced_testcase {
     /**
@@ -152,5 +155,61 @@ final class plugin_test extends \advanced_testcase {
         $this->assertEquals($user->id + 1, iterator_to_array($query->rows(), false)[0]->f0);
         $this->expectException(\coding_exception::class);
         (new hook\collect_fields('user', local\field_registry::fields('user')))->add_field($field('u_email'));
+    }
+
+    /**
+     * Two people work on the same page of periods. Each one changes only what they have changed themselves.
+     */
+    public function test_validity_by_two_people(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $system = \context_system::instance();
+        [$one, $two] = [$this->getDataGenerator()->create_course()->id, $this->getDataGenerator()->create_course()->id];
+        $opened = [$one => '', $two => ''];
+        $this->assertSame(1, local\validity::save_page([$one => '365', $two => ''], $system, $opened));
+        // The second person has opened the page before that and sets the other course.
+        $this->assertSame(1, local\validity::save_page([$one => '', $two => '730'], $system, $opened));
+        $saved = $DB->get_records_menu('report_complianceplus_validity', null, 'courseid', 'courseid, validdays');
+        $this->assertEquals([$one => 365, $two => 730], $saved);
+        // Who empties a field that had a value goes back to the setting of the site.
+        $this->assertSame(1, local\validity::save_page([$one => ''], $system, [$one => '365']));
+        $this->assertSame(1, $DB->count_records('report_complianceplus_validity'));
+    }
+
+    /**
+     * The place a page, a packet or a message is about has its whole name.
+     */
+    public function test_name_of_the_place(): void {
+        $this->resetAfterTest();
+        $category = $this->getDataGenerator()->create_category(['name' => 'Ages <18 & >65']);
+        $names = ['fullname' => 'Safe medication <2 mg & more', 'category' => $category->id];
+        $course = $this->getDataGenerator()->create_course($names);
+        $this->assertSame('Course: Safe medication <2 mg & more', local\page::scope(\context_course::instance($course->id)));
+        $this->assertSame('Category: Ages <18 & >65', local\page::scope($category->get_context()));
+        $this->assertSame('Whole site', local\page::scope(\context_system::instance()));
+    }
+
+    /**
+     * One case reads differently from many.
+     */
+    public function test_next_step(): void {
+        $keys = ['completion', 'overdue', 'expiring', 'inactive', 'waiting'];
+        $tiles = fn(array $values) => array_map(fn($key) => [
+            'key' => $key,
+            'value' => $values[$key] ?? 0,
+            'url' => "/$key",
+        ], $keys);
+        foreach (['overdue', 'waiting', 'expiring', 'inactive'] as $key) {
+            $one = local\overview::next_step($tiles(['completion' => 5, $key => 1]));
+            $many = local\overview::next_step($tiles(['completion' => 5, $key => 2]));
+            $this->assertSame("/$key", $one['url']);
+            $this->assertDoesNotMatchRegularExpression('/(completions|enrolments|submissions)/', $one['text']);
+            $this->assertMatchesRegularExpression('/2 (completions|enrolments|submissions)/', $many['text']);
+        }
+        // What is overdue comes before what is only coming up.
+        $this->assertSame('/overdue', local\overview::next_step($tiles(['overdue' => 1, 'waiting' => 9, 'expiring' => 9]))['url']);
+        $this->assertSame('', local\overview::next_step($tiles(['completion' => 5]))['url']);
+        $this->assertNotSame(local\overview::next_step($tiles([])), local\overview::next_step($tiles(['completion' => 5])));
     }
 }

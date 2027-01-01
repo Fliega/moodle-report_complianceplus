@@ -100,7 +100,7 @@ class restore_report_complianceplus_plugin extends restore_report_plugin {
             }
         }
         $contextid = \context_course::instance($this->task->get_courseid())->id;
-        $name = \core_text::substr(clean_param($data['name'], PARAM_TEXT), 0, 255);
+        $name = definition::text((string) $data['name'], 255);
         $values = definition::clean($raw)->to_columns();
         foreach ($DB->get_records('report_complianceplus_defs', ['contextid' => $contextid]) as $existing) {
             // Restoring twice into the same course must not double the reports.
@@ -110,7 +110,7 @@ class restore_report_complianceplus_plugin extends restore_report_plugin {
         }
         $now = time();
         $DB->insert_record('report_complianceplus_defs', $values + ['contextid' => $contextid, 'name' => $name,
-            'description' => clean_param((string) $data['description'], PARAM_TEXT), 'ownerid' => $this->task->get_userid(),
+            'description' => definition::text((string) $data['description'], 2000), 'ownerid' => $this->task->get_userid(),
             'is_public' => 1, 'timecreated' => $now, 'timemodified' => $now]);
     }
 }

@@ -40,7 +40,7 @@ class request_packet extends base {
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
             'contextid' => new external_value(PARAM_INT, 'Course, category or 0 for the whole site', VALUE_DEFAULT, 0),
-            'title' => new external_value(PARAM_TEXT, 'Title on the first page', VALUE_DEFAULT, ''),
+            'title' => new external_value(PARAM_RAW, 'Title on the first page', VALUE_DEFAULT, ''),
             'cohortid' => new external_value(PARAM_INT, 'Only members of this cohort; 0 for all', VALUE_DEFAULT, 0),
             'from' => new external_value(PARAM_RAW, 'First day of completion, YYYY-MM-DD, or empty', VALUE_DEFAULT, ''),
             'to' => new external_value(PARAM_RAW, 'Last day of completion, YYYY-MM-DD, or empty', VALUE_DEFAULT, ''),

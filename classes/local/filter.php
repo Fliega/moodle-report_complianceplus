@@ -115,7 +115,7 @@ class filter {
             $day = make_timestamp((int) $match[1], (int) $match[2], (int) $match[3]);
             // The condition "after" starts with the next day.
             return $op === 'before' ? '(' . $sql() . ' > 0 AND ' . $sql() . ' < ' . $bag->add($day) . ')'
-                : $sql() . ' >= ' . $bag->add(strtotime('+1 day', $day));
+                : $sql() . ' >= ' . $bag->add(make_timestamp((int) $match[1], (int) $match[2], (int) $match[3] + 1));
         }
         $days = self::amount($value) * DAYSECS;
         return match ($op) {

@@ -41,7 +41,11 @@ $url = fn(string $script, array $params = []) => (new \core\url(
 
 if (optional_param('delete', 0, PARAM_INT) && data_submitted()) {
     require_sesskey();
-    report_store::delete(report_store::get(required_param('delete', PARAM_INT), $context, (int) $USER->id));
+    $id = required_param('delete', PARAM_INT);
+    // After a second click on "Delete" there is nothing left to do.
+    if ($DB->record_exists('report_complianceplus_defs', ['id' => $id])) {
+        report_store::delete(report_store::get($id, $context, (int) $USER->id));
+    }
     redirect($PAGE->url, get_string('report_deleted', 'report_complianceplus'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
@@ -64,7 +68,8 @@ foreach ($records as $record) {
         'url' => $url('view', ['id' => $record->id]),
         'editurl' => report_store::can_edit($record, (int) $USER->id) ? $url('edit', ['id' => $record->id]) : '',
         'copyurl' => $canbuild ? $url('edit', ['copy' => $record->id]) : '',
-        'confirm' => get_string('report_delete_confirm', 'report_complianceplus', $name),
+        // The dialogue of Moodle takes HTML.
+        'confirm' => get_string('report_delete_confirm', 'report_complianceplus', s($name)),
     ];
 }
 $presets = [];

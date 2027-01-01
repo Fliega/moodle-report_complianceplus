@@ -279,6 +279,146 @@ final class query_test extends \advanced_testcase {
     }
 
     /**
+     * A course that is hidden stays hidden for people who may not see hidden courses, in rows as well as in totals.
+     */
+    public function test_hidden_courses(): void {
+        global $DB;
+        $courses = ['rowtype' => 'user', 'columns' => [['key' => 't_courses']],
+            'filters' => [['key' => 'u_firstname', 'op' => 'is', 'value' => 'Ben']]];
+        $this->assertEquals([1], $this->see('client', $courses));
+        $DB->set_field('course', 'visible', 0, ['id' => $this->world['course']->id]);
+        $this->assertSame(['Zoe'], $this->see('client'));
+        $this->assertEquals([0], $this->see('client', $courses));
+        $this->assertSame([], $this->see('client', ['rowtype' => 'activity']));
+        // Teachers of the course work in it before it opens.
+        $this->assertSame(['Ann', 'Ben', 'Cleo', 'Dan', 'Eve'], $this->see('lead'));
+        $this->assertSame(['Ann'], $this->see('teacher'));
+        $role = $DB->get_field_sql('SELECT roleid FROM {role_assignments} WHERE userid = ?', [$this->world['client']->id]);
+        assign_capability('moodle/course:viewhiddencourses', CAP_ALLOW, $role, \context_system::instance());
+        accesslib_clear_all_caches_for_unit_testing();
+        $this->assertSame(['Ben', 'Zoe'], $this->see('client'));
+    }
+
+    /**
+     * Course fields for the staff that edits a course are not shown to other readers.
+     */
+    public function test_course_fields_for_teachers(): void {
+        $generator = $this->getDataGenerator();
+        $category = $generator->create_custom_field_category([])->get('id');
+        $keys = [];
+        foreach (['all' => 2, 'staff' => 1] as $name => $visibility) {
+            $field = $generator->create_custom_field(['categoryid' => $category, 'type' => 'text', 'shortname' => $name,
+                'configdata' => ['visibility' => $visibility]]);
+            $keys[$name] = 'custom_' . $field->get('id');
+        }
+        $values = ['customfield_all' => 'open', 'customfield_staff' => 'budget 7'];
+        update_course((object) (['id' => $this->world['course']->id] + $values));
+        foreach (['enrolment', 'credential'] as $rowtype) {
+            if ($rowtype === 'credential') {
+                $this->badge();
+            }
+            $see = fn($user, $name) => array_values(array_unique($this->see($user, ['rowtype' => $rowtype,
+                'columns' => [['key' => $keys[$name]]], 'learnersonly' => false,
+                'filters' => [['key' => 'u_firstname', 'op' => 'is', 'value' => 'Ann']]])));
+            $this->assertSame(['open'], $see('teacher', 'all'), $rowtype);
+            $this->assertSame([null], $see('teacher', 'staff'), $rowtype);
+            $this->assertSame(['budget 7'], $see('lead', 'staff'), $rowtype);
+        }
+    }
+
+    /**
+     * Gives Ann a badge of the course.
+     */
+    private function badge(): void {
+        global $DB;
+        $id = $DB->insert_record('badge', ['name' => 'First aid', 'courseid' => $this->world['course']->id, 'type' => 2,
+            'timecreated' => 1, 'timemodified' => 1, 'usercreated' => 2, 'usermodified' => 2, 'issuername' => 'x',
+            'issuerurl' => 'x', 'messagesubject' => 'x', 'message' => 'x', 'status' => 1]);
+        $DB->insert_record('badge_issued', ['badgeid' => $id, 'userid' => $this->world['ann']->id, 'uniquehash' => 'x',
+            'dateissued' => 1000]);
+    }
+
+    /**
+     * A grade that was hidden until yesterday is visible today, in the total and in the list of the gradebook.
+     */
+    public function test_hidden_until(): void {
+        global $CFG, $DB;
+        require_once($CFG->libdir . '/gradelib.php');
+        $course = $this->world['course'];
+        $item = new \grade_item($this->getDataGenerator()->create_grade_item(['courseid' => $course->id, 'grademax' => 100,
+            'itemname' => 'Oral exam']), false);
+        $item->update_final_grade($this->world['ann']->id, 80);
+        grade_regrade_final_grades($course->id);
+        $role = $DB->get_field('role', 'id', ['shortname' => 'teacher']);
+        assign_capability('moodle/grade:viewhidden', CAP_PROHIBIT, $role, \context_system::instance(), true);
+        accesslib_clear_all_caches_for_unit_testing();
+        $total = ['columns' => [['key' => 'g_percent']]];
+        $items = ['rowtype' => 'grade', 'columns' => [['key' => 'g_percent']],
+            'filters' => [['key' => 'i_type', 'op' => 'any', 'value' => ['manual']]]];
+        $states = [[time() + DAYSECS, [null], []], [time() - DAYSECS, [80], [80]], [1, [null], []]];
+        foreach ($states as [$until, $expected, $row]) {
+            $DB->set_field('grade_items', 'hidden', $until, ['id' => $item->id]);
+            $this->assertEquals($expected, $this->see('teacher', $total));
+            $this->assertEquals($row, $this->see('teacher', $items));
+        }
+        $DB->set_field('grade_items', 'hidden', 0, ['id' => $item->id]);
+        foreach ([[time() + DAYSECS, null], [time() - DAYSECS, 80]] as [$until, $expected]) {
+            $DB->set_field('grade_grades', 'hidden', $until, ['itemid' => $item->id, 'userid' => $this->world['ann']->id]);
+            $this->assertEquals([$expected], $this->see('teacher', $total));
+            $this->assertEquals([$expected], $this->see('teacher', $items));
+        }
+    }
+
+    /**
+     * "After" starts with the next day of the reader, also in the night in which the clocks change.
+     */
+    public function test_days_and_time_zones(): void {
+        global $DB;
+        $this->setTimezone('Australia/Perth');
+        $DB->set_field('user', 'timezone', 'Europe/Zurich', ['id' => $this->world['lead']->id]);
+        $this->setUser($DB->get_record('user', ['id' => $this->world['lead']->id]));
+        // The 25 October 2026 has 25 hours in Zurich.
+        $zone = new \DateTimeZone('Europe/Zurich');
+        $times = ['ann' => '2026-10-24 23:59:59', 'ben' => '2026-10-25 23:30:00', 'cleo' => '2026-10-26 00:00:00'];
+        foreach ($times as $name => $time) {
+            $enrolled = (new \DateTime($time, $zone))->getTimestamp();
+            $DB->set_field('user_enrolments', 'timecreated', $enrolled, ['userid' => $this->world[$name]->id]);
+        }
+        $names = ['key' => 'u_firstname', 'op' => 'isnot', 'value' => 'Dan'];
+        $see = fn($op, $day) => array_values(array_intersect($this->see('lead', ['filters' => [$names,
+            ['key' => 'e_timecreated', 'op' => $op, 'value' => $day]]]), ['Ann', 'Ben', 'Cleo']));
+        $this->assertSame(['Ann'], $see('before', '2026-10-25'));
+        $this->assertSame(['Cleo'], $see('after', '2026-10-25'));
+        $this->assertSame(['Ben', 'Cleo'], $see('after', '2026-10-24'));
+        $this->assertSame([], $see('after', '2026-10-26'));
+    }
+
+    /**
+     * Rows on several pages: nobody twice, nobody missing, also when all have the same value in the sorted column.
+     */
+    public function test_many_people(): void {
+        $generator = $this->getDataGenerator();
+        for ($index = 0; $index < 120; $index++) {
+            $user = $generator->create_and_enrol($this->world['course'], 'student', ['city' => 'Bern']);
+            $ids[] = (int) $user->id;
+        }
+        $access = new access((int) $this->world['lead']->id, \context_course::instance($this->world['course']->id));
+        $definition = definition::clean(['rowtype' => 'enrolment', 'columns' => [['key' => 'u_lastname']],
+            'sort' => [['key' => 'c_fullname', 'dir' => 'desc']]]);
+        $query = new query($definition, $access);
+        $seen = [];
+        for ($page = 0; $page < 6; $page++) {
+            foreach ($query->rows($page * 25, 25) as $row) {
+                $seen[] = (int) $row->rowuserid;
+            }
+        }
+        $this->assertCount(125, $seen);
+        $this->assertCount(125, array_unique($seen));
+        $this->assertSame([], array_diff($ids, $seen));
+        $this->assertSame(125, $query->count());
+    }
+
+    /**
      * Every field can be shown, sorted and used in every condition it offers.
      *
      * @dataProvider rowtypes

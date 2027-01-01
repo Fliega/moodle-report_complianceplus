@@ -54,7 +54,11 @@ class file_store {
             throw new \moodle_exception('locktimeout');
         }
         try {
-            $waiting = $DB->count_records_select(self::TABLE, "userid = ? AND status IN ('waiting', 'running')", [$USER->id]);
+            $waiting = $DB->count_records_select(
+                self::TABLE,
+                "userid = ? AND kind <> 'delivery' AND status IN ('waiting', 'running')",
+                [$USER->id]
+            );
             if ($waiting >= self::MAXWAITING) {
                 throw new \moodle_exception('error_waiting', 'report_complianceplus', '', self::MAXWAITING);
             }

@@ -56,6 +56,23 @@ vendor/bin/phpunit --filter query_test report/complianceplus/tests/local/query_t
 php admin/tool/behat/cli/run.php --tags=@report_complianceplus
 ```
 
+The scripts of the pages are tested without Moodle, with Node.js 22.15 or later, in the folder of the plugin:
+
+```bash
+node --test 'tests/js/*.test.mjs'
+node --test --test-name-pattern='login ends' tests/js/builder.test.mjs
+```
+
+| Tests | What they cover |
+| --- | --- |
+| `tests/local/query_test.php` | Who sees whom, hidden courses and grades, conditions, days and time zones, pages of long lists |
+| `tests/local/schedule_test.php` | Alerts and deliveries: what is sent to whom, once, also after a run that broke off |
+| `tests/local/packet_test.php`, `tests/local/definition_test.php` | Packets, signatures, exports and formulas in cells |
+| `tests/external/external_test.php` | Web services: ids of others, typed texts |
+| `tests/backup_test.php`, `tests/privacy/provider_test.php`, `tests/plugin_test.php` | Backup and restore, privacy, validity, cohorts of a person |
+| `tests/js/builder.test.mjs`, `tests/js/pages.test.mjs` | Report builder, start page and list of files, with a server that refuses, hangs or has ended the login |
+| `tests/behat/*.feature` | The pages in Chrome, by role, with two windows and after an ended login |
+
 A pass ends with `OK (... tests, ... assertions)` and with all scenarios passed; a run with skipped tests is not a pass. Static
 checks run with [moodle-plugin-ci](https://moodlehq.github.io/moodle-plugin-ci/), see `.github/workflows/ci.yml`.
 
@@ -85,7 +102,7 @@ About 15 minutes.
   follows each time.
 - [ ] **TP-02 (auto)** Save without a name, and with a condition without a value. The page says what is missing and keeps the entries.
 - [ ] **TP-03 (auto)** Choose another kind of row with columns chosen. Columns that do not exist there disappear.
-- [ ] **TP-04** Interrupt the network in the builder and press *Save report*. An error appears. With the network back, saving works.
+- [ ] **TP-04 (auto)** Interrupt the network in the builder and press *Save report*. An error appears. With the network back, saving works.
 - [ ] **TP-05** Condition on each type of field: text, number, date, choice, cohort. Compare the number of rows with the participants page.
 - [ ] **TP-06 (auto)** All formats of *Download*. A name or an own heading that starts with `=` must not run as a formula in Excel, and
   an own heading with an image tag must not become a picture in the HTML file.
@@ -94,6 +111,14 @@ About 15 minutes.
 - [ ] **TP-09 (auto)** Delete a report that a delivery uses. The delivery is gone too.
 - [ ] **TP-10** Delete a custom profile field that a report uses. The report opens and says that a field is missing.
 - [ ] **TP-11 (auto)** Course names with `&`, `<` and an image tag with `onerror`. They are shown as typed, everywhere.
+- [ ] **TP-12 (auto)** Mara builds the report *Nurses with p<0.05 & more* and logs out in a second window. *Save report* in the first
+  one: the page stays and says that the login has ended. She logs in in the second window and saves again. The report is there, once.
+- [ ] **TP-13 (auto)** Click *Remove* of a column twice, very quickly. Only this column goes. The same with a condition, and with two
+  different conditions one after the other.
+- [ ] **TP-14 (auto)** Stop the network after the click on *Save report*, wait two minutes. The button can be used again, and the text says that
+  it is not known whether the report was saved.
+- [ ] **TP-16 (auto)** Condition *Enrolled on, after* the last Saturday of March, as a person in Zurich and as one in Auckland. Somebody who was
+  enrolled on Sunday at 00:30 of their own time is in the list, somebody enrolled on Saturday at 23:30 is not.
 - [ ] **TP-93** Course with two tasks of 20 points, one marked with 15: the total shows 75 % and a maximum of 20, like the gradebook. *Automatic: test_total_with_missing_marks*
 
 ### Rights
@@ -107,6 +132,14 @@ About 15 minutes.
 - [ ] **TP-26** Call each address of a manager as Mara, Theo, Dana and a learner. Refused pages say so and show no data.
 - [ ] **TP-27 (auto)** Copy the download address of a packet to another manager. The file is not found.
 - [ ] **TP-28 (auto)** Take the right `exportall` away between order and cron. The packet fails with the reason.
+
+- [ ] **TP-29 (auto)** Hide the course *Fire safety*. Dana, whose role does not allow hidden courses, finds its learners neither in reports nor
+  in packets and alerts. With the right for hidden courses they are back.
+- [ ] **TP-30 (auto)** A course field that only teachers may see: Mara can use it as a column, Theo is not offered it, and a shared report with
+  that column is empty there for him.
+- [ ] **TP-31 (auto)** Hide a grade until tomorrow. It is empty today and shown the day after.
+- [ ] **TP-32 (auto)** As a learner, and as somebody who is not in the course, open the addresses of the tabs of a course and of the site. No page
+  opens.
 
 ### Validity, packets and seat time
 
@@ -122,6 +155,13 @@ About 15 minutes.
 - [ ] **TP-47** Change the timeout and run `rebuild_usage.php --confirm`. The times change, and are not doubled.
 - [ ] **TP-48** Switch the standard log off. The start page and the seat times stay usable.
 
+- [ ] **TP-49 (auto)** Ruth has *Validity* open in two windows, sets *Pain management* to 730 in one and *Fire safety* to 365 in the
+  other. Both are kept.
+- [ ] **TP-50 (auto)** Order a packet and type the title of the next one while cron runs. The title stays, and the first packet says that it is
+  finished.
+- [ ] **TP-51 (auto)** Order a packet named `State board <2027> & more` for *Safe medication <2 mg doses*. Both names are complete in the list, in the
+  message and on the cover.
+
 ### Alerts, deliveries and webhooks
 
 - [ ] **TP-60 (auto)** An alert runs twice. The second message holds new findings only, or is not sent.
@@ -134,6 +174,12 @@ About 15 minutes.
 - [ ] **TP-67** Certificate that is not trusted, or for another host. Nothing is sent.
 - [ ] **TP-68 (auto)** Change the address of a webhook. A new secret is shown once.
 - [ ] **TP-69** *Test webhook* sends the type `test`.
+
+- [ ] **TP-70 (auto)** Stop cron with `kill -9` while it makes a delivery. The next run sends it, and nobody gets it twice.
+- [ ] **TP-71 (auto)** Pause the same alert in two windows. It stays paused. Delete it in both: the second time nothing bad happens.
+- [ ] **TP-72 (auto)** Alert for missing completion: a learner completes the course between two runs. The next message does not name them.
+- [ ] **TP-73 (auto)** Open the form for a new delivery, wait until the login has ended, press *Save changes* and log in. It is still the form for a
+  delivery, for the same course.
 
 ### Data and administration
 

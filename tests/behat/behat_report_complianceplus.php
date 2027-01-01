@@ -44,4 +44,35 @@ class behat_report_complianceplus extends behat_base {
             : context_course::instance($this->get_course_id($identifier));
         return new moodle_url('/report/complianceplus/' . strtolower($type) . '.php', ['contextid' => $context->id]);
     }
+
+    /**
+     * Asks for pages as the person who is logged in. They are not opened, because Behat takes the page of a refusal for a fault.
+     *
+     * @Then /^CompliancePlus should (open|refuse) these pages:$/
+     * @param string $expected
+     * @param \Behat\Gherkin\Node\TableNode $table Columns page and instance
+     */
+    public function should_open_or_refuse_these_pages(string $expected, \Behat\Gherkin\Node\TableNode $table): void {
+        foreach ($table->getHash() as $row) {
+            $url = $this->resolve_page_instance_url($row['page'], $row['instance'])->out(false);
+            $answer = (string) $this->evaluate_script('(function() { const ask = new XMLHttpRequest(); ask.open("GET", '
+                . json_encode($url) . ', false); ask.send(); return ask.responseText; })()');
+            // Moodle refuses in several ways: a message, the page for enrolment, a note about a hidden course. The content of
+            // the plugin is in none of them.
+            if (($expected === 'open') !== str_contains($answer, 'class="cplus-')) {
+                $message = "CompliancePlus did not $expected the page {$row['page']} of {$row['instance']}.";
+                throw new \Behat\Mink\Exception\ExpectationException($message, $this->getSession());
+            }
+        }
+    }
+
+    /**
+     * Ends the login of a person, as after a long break.
+     *
+     * @When the login of :username ends for CompliancePlus
+     * @param string $username
+     */
+    public function the_login_ends(string $username): void {
+        \core\session\manager::destroy_user_sessions($this->get_user_id_by_identifier($username));
+    }
 }

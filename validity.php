@@ -30,13 +30,17 @@ use report_complianceplus\local\validity;
 // phpcs:ignore moodle.Files.RequireLogin.Missing -- The class page calls require_login() for the course of the request.
 require(__DIR__ . '/../../config.php');
 
-$search = trim(optional_param('search', '', PARAM_TEXT));
+$search = trim(optional_param('search', '', PARAM_RAW));
 $pagenumber = max(0, optional_param('page', 0, PARAM_INT));
 $context = page::start('validity', optional_param('contextid', 0, PARAM_INT), array_filter(['search' => $search,
     'page' => $pagenumber]));
 if (data_submitted()) {
     require_sesskey();
-    $changed = validity::save_page(optional_param_array('days', [], PARAM_RAW_TRIMMED), $context);
+    $changed = validity::save_page(
+        optional_param_array('days', [], PARAM_RAW_TRIMMED),
+        $context,
+        optional_param_array('was', [], PARAM_RAW_TRIMMED)
+    );
     redirect(
         $PAGE->url,
         get_string('validity_saved', 'report_complianceplus', $changed),
