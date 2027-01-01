@@ -85,7 +85,7 @@ class builder {
     public static function clean(array $params): array {
         global $USER;
         $clean = [
-            'title' => \core_text::substr(trim(clean_param($params['title'] ?? '', PARAM_TEXT)), 0, 200),
+            'title' => definition::text((string) ($params['title'] ?? ''), 200),
             'cohortid' => (int) ($params['cohortid'] ?? 0), 'from' => '', 'to' => '',
             'onlycompleted' => !empty($params['onlycompleted']), 'activities' => !empty($params['activities']),
         ];

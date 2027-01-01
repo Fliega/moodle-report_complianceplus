@@ -78,8 +78,8 @@ class save_report extends base {
         $saved = report_store::save(
             $record,
             $context,
-            clean_param($params['name'], PARAM_TEXT),
-            clean_param($params['description'], PARAM_TEXT),
+            $params['name'],
+            $params['description'],
             $params['shared'],
             $definition
         );

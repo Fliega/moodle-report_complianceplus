@@ -24,10 +24,10 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {call as fetchMany} from 'core/ajax';
 import Pending from 'core/pending';
 import {render} from 'core/templates';
 import {getString, getStrings} from 'core/str';
+import {isLoggedOut, request} from 'report_complianceplus/request';
 
 const COMPONENT = 'report_complianceplus';
 
@@ -39,15 +39,6 @@ const DAYS = ['last', 'next', 'olderthan'];
 
 /** @type {number} Pause after the last change before the preview is loaded, in milliseconds. */
 const PAUSE = 500;
-
-/**
- * Calls a web service.
- *
- * @param {string} name
- * @param {object} args
- * @returns {Promise<object>}
- */
-const request = (name, args) => Promise.resolve(fetchMany([{methodname: `${COMPONENT}_${name}`, args}])[0]);
 
 /**
  * The builder.
@@ -69,6 +60,33 @@ class Builder {
         this.changed = false;
         this.saving = false;
         this.request = 0;
+        this.rowtype = this.state.rowtype;
+    }
+
+    /**
+     * What a failed request means for the person. Only messages that the web service wrote for people are shown as they are.
+     *
+     * @param {object} error
+     * @param {string} unanswered Name of the text for a server that did not answer
+     * @returns {string}
+     */
+    explain(error, unanswered = 'noanswer') {
+        if (isLoggedOut(error)) {
+            return this.names.loggedout;
+        }
+        return error.errorcode ? error.message : this.names[unanswered];
+    }
+
+    /**
+     * Shows a problem above the buttons.
+     *
+     * @param {string} message
+     */
+    complain(message) {
+        const box = this.region('error');
+        box.textContent = message;
+        box.hidden = false;
+        box.scrollIntoView({block: 'center'});
     }
 
     /**
@@ -87,10 +105,13 @@ class Builder {
     async start() {
         const ops = ['contains', 'notcontains', 'is', 'isnot', 'starts', 'empty', 'notempty', 'last', 'next', 'olderthan', 'before',
             'after', 'yes', 'no', 'any', 'none', 'atleast', 'atmost', 'equals'];
-        const texts = await getStrings(ops.map((op) => ({key: `op_${op}`, component: COMPONENT})));
+        // The last ones are needed when the server cannot be asked any more.
+        const texts = await getStrings([...ops.map((op) => ({key: `op_${op}`, component: COMPONENT})),
+            ...['error_loggedout', 'error_noanswer', 'error_unsaved'].map((key) => ({key, component: COMPONENT}))]);
         ops.forEach((op, index) => {
             this.names[op] = texts[index];
         });
+        [this.names.loggedout, this.names.noanswer, this.names.unsaved] = texts.slice(ops.length);
         await this.loadFields();
         this.listen();
         await this.draw();
@@ -99,11 +120,19 @@ class Builder {
 
     /**
      * Loads the fields of the chosen kind of row.
+     *
+     * @returns {Promise<boolean>} False when another kind was chosen in the meantime
      */
     async loadFields() {
-        const {groups} = await request('list_fields', {contextid: this.contextid, rowtype: this.state.rowtype});
+        const rowtype = this.state.rowtype;
+        const {groups} = await request('list_fields', {contextid: this.contextid, rowtype});
+        if (rowtype !== this.state.rowtype) {
+            return false;
+        }
         this.groups = groups;
         this.fields = new Map(groups.flatMap((group) => group.fields.map((field) => [field.key, field])));
+        this.rowtype = rowtype;
+        return true;
     }
 
     /**
@@ -316,7 +345,7 @@ class Builder {
             }
         } catch (error) {
             if (number === this.request) {
-                region.textContent = error.message;
+                region.textContent = this.explain(error);
             }
         }
         if (number === this.request) {
@@ -339,16 +368,14 @@ class Builder {
         const open = this.state.filters.find((filter) => !NOVALUE.includes(filter.op) && !filter.value.length);
         if (open) {
             // The preview leaves such a condition out. Saved like this, the report would show more than intended.
-            box.textContent = await getString('builder_incomplete', COMPONENT, this.label(open.key));
-            box.hidden = false;
-            box.scrollIntoView({block: 'center'});
+            this.complain(await getString('builder_incomplete', COMPONENT, this.label(open.key)));
             return;
         }
         this.saving = true;
         button.disabled = true;
         const pending = new Pending(`${COMPONENT}/save`);
         try {
-            const {url} = await request('save_report', {
+            const {id, url} = await request('save_report', {
                 contextid: this.contextid,
                 id: Number(this.root.dataset.id),
                 name: value('name').value,
@@ -357,11 +384,11 @@ class Builder {
                 definition: JSON.stringify(this.state),
             });
             this.changed = false;
+            // Who comes back with the button of the browser goes on with this report instead of making a second one.
+            this.root.dataset.id = id;
             window.location.href = url;
         } catch (error) {
-            box.textContent = error.message;
-            box.hidden = false;
-            box.scrollIntoView({block: 'center'});
+            this.complain(this.explain(error, 'unsaved'));
             this.saving = false;
             button.disabled = false;
         }
@@ -376,6 +403,13 @@ class Builder {
         this.root.addEventListener('change', (event) => this.change(event));
         this.root.addEventListener('input', (event) => this.input(event));
         this.listenDrag();
+        window.addEventListener('pageshow', (event) => {
+            // The browser can bring the page back as it was left, with the button still off.
+            if (event.persisted) {
+                this.saving = false;
+                this.root.querySelector('[data-action="save"]').disabled = false;
+            }
+        });
         window.addEventListener('beforeunload', (event) => {
             if (this.changed) {
                 event.preventDefault();
@@ -400,7 +434,13 @@ class Builder {
         } else if (target.dataset.move) {
             await this.move(target.closest('[data-column]').dataset.column, target.dataset.move);
         } else if (target.dataset.removefilter) {
-            const [filter] = this.state.filters.splice(Number(target.dataset.removefilter), 1);
+            const item = target.closest('[data-filter]');
+            const [filter] = this.state.filters.splice(Number(item.dataset.filter), 1);
+            // The list is drawn again in a moment. Until then a second click must not hit the next condition.
+            item.remove();
+            this.region('filters').querySelectorAll('[data-filter]').forEach((other, index) => {
+                other.dataset.filter = index;
+            });
             await this.update();
             this.region('addfilter').focus();
             this.say('builder_removed', this.label(filter.key));
@@ -419,6 +459,10 @@ class Builder {
      */
     async move(key, where) {
         const index = this.state.columns.findIndex((column) => column.key === key);
+        if (index < 0) {
+            // A second click before the list was drawn again.
+            return;
+        }
         const [column] = this.state.columns.splice(index, 1);
         if (where !== 'remove') {
             this.state.columns.splice(where === 'up' ? index - 1 : index + 1, 0, column);
@@ -503,15 +547,18 @@ class Builder {
      * @param {string} rowtype
      */
     async changeRowtype(rowtype) {
-        const before = this.state.rowtype;
         this.state.rowtype = rowtype;
+        this.region('error').hidden = true;
         try {
-            await this.loadFields();
+            if (!await this.loadFields()) {
+                return;
+            }
         } catch (error) {
-            this.state.rowtype = before;
-            this.root.querySelector(`[name="cplus-rowtype"][value="${before}"]`).checked = true;
-            this.region('error').textContent = error.message;
-            this.region('error').hidden = false;
+            if (rowtype === this.state.rowtype) {
+                this.state.rowtype = this.rowtype;
+                this.root.querySelector(`[name="cplus-rowtype"][value="${this.rowtype}"]`).checked = true;
+                this.complain(this.explain(error));
+            }
             return;
         }
         const known = (item) => this.fields.has(item.key);
@@ -624,12 +671,17 @@ export const init = async() => {
     const pending = new Pending(`${COMPONENT}/start`);
     const builder = new Builder(root);
     try {
-        builder.names.minutes = await getString('minutes');
+        [builder.names.minutes, builder.names.failed] = await getStrings([{key: 'minutes', component: 'core'},
+            {key: 'builder_failed', component: COMPONENT}]);
         await builder.start();
     } catch (error) {
-        const box = root.querySelector('[data-region="error"]');
-        box.textContent = error.message;
-        box.hidden = false;
+        // Without the list of fields nothing works here. Changing or saving would do nothing in silence.
+        const failed = builder.names.failed ?? error.message;
+        const palette = builder.region('palette');
+        palette.textContent = failed;
+        palette.removeAttribute('aria-busy');
+        root.querySelector('[data-action="save"]').disabled = true;
+        builder.complain(isLoggedOut(error) ? builder.names.loggedout : failed);
     }
     pending.resolve();
 };

@@ -110,7 +110,15 @@ class page {
      * @return string
      */
     public static function scope(\context $context): string {
-        return $context->contextlevel == CONTEXT_SYSTEM ? get_string('scope_site', 'report_complianceplus')
-            : $context->get_context_name(true, false, false);
+        global $DB;
+        // The names Moodle gives to contexts are cut at a "<", as in "Safe medication <2 mg".
+        return match ((int) $context->contextlevel) {
+            CONTEXT_SYSTEM => get_string('scope_site', 'report_complianceplus'),
+            CONTEXT_COURSE => get_string('course') . ': '
+                . formatter::name((string) $DB->get_field('course', 'fullname', ['id' => $context->instanceid]), $context),
+            CONTEXT_COURSECAT => get_string('category') . ': '
+                . formatter::name((string) $DB->get_field('course_categories', 'name', ['id' => $context->instanceid]), $context),
+            default => $context->get_context_name(true, false, false),
+        };
     }
 }

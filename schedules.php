@@ -36,13 +36,18 @@ require(__DIR__ . '/../../config.php');
 $context = page::start('schedules', optional_param('contextid', 0, PARAM_INT));
 if (data_submitted() && ($action = optional_param('action', '', PARAM_ALPHA))) {
     require_sesskey();
-    $sched = schedule_store::get(required_param('id', PARAM_INT));
+    $id = required_param('id', PARAM_INT);
+    if ($action === 'delete' && !$DB->record_exists('report_complianceplus_sched', ['id' => $id])) {
+        // The second of two clicks, or somebody else was faster.
+        redirect($PAGE->url, get_string('schedule_deleted', 'report_complianceplus'));
+    }
+    $sched = schedule_store::get($id);
     $message = 'schedule_deleted';
     if ($action === 'delete') {
         schedule_store::delete($sched);
-    } else if ($action === 'toggle') {
-        schedule_store::toggle($sched);
-        $message = $sched->enabled ? 'schedule_paused' : 'schedule_resumed';
+    } else if ($action === 'pause' || $action === 'resume') {
+        schedule_store::enable($sched, $action === 'resume');
+        $message = $action === 'resume' ? 'schedule_resumed' : 'schedule_paused';
     } else if ($action === 'test') {
         try {
             webhook::send($sched, \context::instance_by_id($sched->contextid), 'test', 0, []);
@@ -81,7 +86,8 @@ foreach ($records as $record) {
         'status' => schedule_store::status($record),
         'problem' => (bool) preg_match('/^status_(failed|norights)/', (string) $record->laststatus),
         'editurl' => $url(['id' => $record->id]),
-        'confirm' => get_string('schedule_delete_confirm', 'report_complianceplus', $name),
+        // The dialogue of Moodle takes HTML.
+        'confirm' => get_string('schedule_delete_confirm', 'report_complianceplus', s($name)),
     ];
 }
 echo page::header('schedules', $context, '', get_string('schedules_desc', 'report_complianceplus'));

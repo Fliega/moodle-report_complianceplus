@@ -215,6 +215,207 @@ final class schedule_test extends \advanced_testcase {
     }
 
     /**
+     * Creates a delivery of a shared report to both teachers.
+     *
+     * @return \stdClass Row with the planned time
+     */
+    private function planned_delivery(): \stdClass {
+        $report = $this->getDataGenerator()->get_plugin_generator('report_complianceplus')->create_report(
+            ['contextid' => \context_course::instance($this->course->id)->id, 'is_public' => 1, 'name' => 'Weekly']
+        );
+        [$sched] = $this->schedule(['kind' => 'delivery', 'reportid' => $report->id, 'format' => 'csv']);
+        $sched->runtime = $sched->nextrun;
+        return $sched;
+    }
+
+    /**
+     * Cron was stopped while a file was being written: the person still gets the report, and the others not twice.
+     */
+    public function test_delivery_after_a_crash(): void {
+        global $DB;
+        $sched = $this->planned_delivery();
+        $context = \context_course::instance($this->course->id);
+        [$red, $blue] = [(int) $this->people['redteacher']->id, (int) $this->people['blueteacher']->id];
+        $more = ['schedid' => $sched->id, 'reportid' => $sched->reportid, 'runtime' => $sched->runtime];
+        $left = file_store::create('delivery', $context, $red, $more);
+        $done = file_store::create('delivery', $context, $blue, $more);
+        $DB->set_field('report_complianceplus_packets', 'status', 'expired', ['id' => $done->id]);
+        $sink = $this->redirectMessages();
+        $this->assertSame(2, delivery::run($sched));
+        $this->assertSame([$red], array_map(fn($message) => (int) $message->useridto, $sink->get_messages()));
+        // The unfinished file is given up, so that it does not look as if it were still being made.
+        $this->assertSame('failed', $DB->get_field('report_complianceplus_packets', 'status', ['id' => $left->id]));
+        $this->assertSame(2, delivery::run($sched));
+        $this->assertCount(1, $sink->get_messages());
+    }
+
+    /**
+     * Files that a delivery has left unfinished do not keep a person from ordering a packet.
+     */
+    public function test_deliveries_do_not_fill_the_queue(): void {
+        $context = \context_course::instance($this->course->id);
+        for ($index = 0; $index < file_store::MAXWAITING; $index++) {
+            file_store::create('delivery', $context, (int) get_admin()->id);
+        }
+        $this->assertSame('waiting', file_store::request('packet', $context, [])->status);
+    }
+
+    /**
+     * A fault inside of the plugin is explained to the recipient without paths or SQL. The rest gets the report.
+     */
+    public function test_delivery_with_a_fault(): void {
+        global $DB;
+        $sched = $this->planned_delivery();
+        $red = (int) $this->people['redteacher']->id;
+        $this->redirectHook(\report_complianceplus\hook\collect_fields::class, function ($hook) use ($red) {
+            $hook->add_field(new field('extra_fault', 'user', 'Extra', field::NUMBER, function ($bag, $access) use ($red): string {
+                if ($access->userid === $red) {
+                    throw new \RuntimeException('Cannot read /var/www/private/key.php');
+                }
+                return '1';
+            }));
+        });
+        $DB->set_field(
+            'report_complianceplus_defs',
+            'columns_json',
+            json_encode(['items' => [['key' => 'u_fullname', 'label' => ''], ['key' => 'extra_fault', 'label' => '']]]),
+            ['id' => $sched->reportid]
+        );
+        $messages = $this->run_task('scheduled_delivery_task');
+        $this->assertSame([(int) $this->people['blueteacher']->id], array_map(fn($message) => (int) $message->useridto, $messages));
+        $error = $DB->get_field('report_complianceplus_packets', 'error', ['userid' => $red]);
+        $this->assertSame(get_string('error_unexpected', 'report_complianceplus'), $error);
+        $stored = $DB->get_record('report_complianceplus_sched', ['id' => $sched->id]);
+        $this->assertStringNotContainsString('/var/www', $stored->laststatus . schedule_store::status($stored));
+    }
+
+    /**
+     * A delivery that always fails is given up after four tries and planned for its next regular time.
+     */
+    public function test_giving_up(): void {
+        global $DB;
+        [$sched] = $this->schedule(['frequency' => 'monthly']);
+        $DB->set_field('report_complianceplus_sched', 'nextrun', $this->clock->time() - 1, ['id' => $sched->id]);
+        $planned = $this->clock->time() - 1;
+        $seen = 0;
+        $fail = function (\stdClass $sched) use (&$seen, $planned): void {
+            $seen++;
+            $this->assertEquals($planned, $sched->runtime);
+            throw new \moodle_exception('error_message', 'report_complianceplus');
+        };
+        ob_start();
+        foreach ([10, 20, 40] as $index => $minutes) {
+            schedule_store::run_due('alert', 60, $fail);
+            // Nothing happens before the pause is over.
+            schedule_store::run_due('alert', 60, $fail);
+            $row = $DB->get_record('report_complianceplus_sched', ['id' => $sched->id]);
+            $this->assertEquals([$index + 1, $this->clock->time() + $minutes * MINSECS], [$row->failures, $row->nextrun]);
+            $this->clock->bump($minutes * MINSECS);
+        }
+        schedule_store::run_due('alert', 60, $fail);
+        ob_end_clean();
+        $row = $DB->get_record('report_complianceplus_sched', ['id' => $sched->id]);
+        $this->assertSame(4, $seen);
+        $this->assertEquals([0, 0, 1], [$row->failures, $row->runtime, $row->enabled]);
+        $this->assertEquals(clock_rule::next($row->cron_expr, $this->clock->time()), $row->nextrun);
+        $this->assertStringStartsWith('status_failed:', $row->laststatus);
+    }
+
+    /**
+     * Somebody pauses an alert while it is running. The pause stays.
+     */
+    public function test_change_during_a_run(): void {
+        global $DB;
+        [$sched] = $this->schedule([]);
+        $this->clock->bump(HOURSECS + 1);
+        schedule_store::run_due('alert', 60, function (\stdClass $running): int {
+            schedule_store::enable($running, false);
+            return 0;
+        });
+        $this->assertEquals(0, $DB->get_field('report_complianceplus_sched', 'enabled', ['id' => $sched->id]));
+    }
+
+    /**
+     * Two clicks on "Pause" pause, and do not switch the alert on again.
+     */
+    public function test_pause_twice(): void {
+        global $DB;
+        [$sched] = $this->schedule([]);
+        $events = $this->redirectEvents();
+        foreach ([false, false, true, true] as $on) {
+            schedule_store::enable($DB->get_record('report_complianceplus_sched', ['id' => $sched->id]), $on);
+            $this->assertEquals((int) $on, $DB->get_field('report_complianceplus_sched', 'enabled', ['id' => $sched->id]));
+        }
+        $this->assertCount(2, $events->get_events());
+    }
+
+    /**
+     * Who hears about whom: groups, no group, a group only for messages, an assigned cohort, all groups.
+     */
+    public function test_alert_by_reader(): void {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/cohort/lib.php');
+        $generator = $this->getDataGenerator();
+        $people = ['nogroup' => $generator->create_and_enrol($this->course, 'teacher'),
+            'chat' => $generator->create_and_enrol($this->course, 'teacher'),
+            'lead' => $generator->create_and_enrol($this->course, 'editingteacher'),
+            'client' => $generator->create_user()];
+        // The group is there for messages only and takes part in no activity.
+        $chat = $generator->create_group(['courseid' => $this->course->id, 'participation' => 0]);
+        groups_add_member($chat, $people['chat']);
+        groups_add_member($chat, $this->people['redstudent']);
+        $role = $generator->create_role();
+        $context = \context_course::instance($this->course->id);
+        assign_capability(access::VIEW, CAP_ALLOW, $role, \context_system::instance());
+        role_assign($role, $people['client']->id, $context);
+        $cohort = $generator->create_cohort();
+        cohort_add_member($cohort->id, $this->people['bluestudent']->id);
+        $generator->get_plugin_generator('report_complianceplus')->create_scope(['userid' => $people['client']->id,
+            'cohortid' => $cohort->id]);
+        accesslib_clear_all_caches_for_unit_testing();
+        $this->schedule(['recipients' => array_column($people, 'id')]);
+        $told = [];
+        foreach ($this->run_task() as $message) {
+            $name = array_search($message->useridto, array_column($people, 'id'));
+            $told[array_keys($people)[$name]] = [str_contains($message->fullmessagehtml, 'redstudent'),
+                str_contains($message->fullmessagehtml, 'bluestudent')];
+        }
+        ksort($told);
+        $this->assertSame(['client' => [false, true], 'lead' => [true, true]], $told);
+        $this->assertSame(3, $DB->count_records('report_complianceplus_hits'));
+    }
+
+    /**
+     * Somebody who completes the course, or whose account is deleted, between two runs is not reported.
+     */
+    public function test_alert_after_completion(): void {
+        $plugin = $this->getDataGenerator()->get_plugin_generator('report_complianceplus');
+        $this->schedule(['rule' => 'notcompleted', 'recipients' => [get_admin()->id]]);
+        $plugin->create_completion(['userid' => $this->people['redstudent']->id, 'courseid' => $this->course->id, 'daysago' => 0]);
+        $messages = $this->run_task();
+        $this->assertCount(1, $messages);
+        $this->assertStringNotContainsString('redstudent', $messages[0]->fullmessagehtml);
+        $this->assertStringContainsString('bluestudent', $messages[0]->fullmessagehtml);
+        delete_user($this->people['bluestudent']);
+        $this->assertCount(0, $this->run_task());
+    }
+
+    /**
+     * Names arrive as they are written, in HTML as well as in plain text.
+     */
+    public function test_names_in_messages(): void {
+        global $DB;
+        $DB->update_record('user', ['id' => $this->people['redstudent']->id, 'firstname' => '<b>Ann</b>', 'lastname' => 'O\'Neil']);
+        $this->schedule(['name' => 'Risk p<0.05 & "late"', 'recipients' => [get_admin()->id]]);
+        [$message] = $this->run_task();
+        $this->assertStringContainsString('Risk p<0.05 & "late"', $message->subject);
+        $this->assertStringContainsString('&lt;b&gt;Ann&lt;/b&gt; O&#039;Neil', $message->fullmessagehtml);
+        $this->assertStringContainsString('<td>A &amp; B</td>', $message->fullmessagehtml);
+        $this->assertStringContainsString("<b>Ann</b> O'Neil", $message->fullmessage);
+        $this->assertStringContainsString('A & B', $message->fullmessage);
+    }
+
+    /**
      * Webhooks go only to allowed hosts over https.
      */
     public function test_webhook_address(): void {

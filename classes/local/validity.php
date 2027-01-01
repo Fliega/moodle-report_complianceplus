@@ -138,12 +138,18 @@ class validity {
      *
      * @param array $days By course; an empty text takes the setting of the site
      * @param \context $context
+     * @param array $was Values when the page was opened. Only what differs is saved, so that a page that was left open does not
+     *     undo what somebody else has changed since.
      * @return int Number of changed courses
      */
-    public static function save_page(array $days, \context $context): int {
+    public static function save_page(array $days, \context $context, array $was = []): int {
         global $DB, $USER;
         $bag = new param_bag();
         $access = new access((int) $USER->id, $context);
+        $days = array_filter($days, fn($value, $id) => !isset($was[$id]) || $was[$id] !== $value, ARRAY_FILTER_USE_BOTH);
+        if (!$days) {
+            return 0;
+        }
         $ids = array_slice(array_map('intval', array_keys($days)), 0, self::PERPAGE);
         $where = 'c.id ' . $bag->in($ids) . ' AND ' . $access->in_place($bag, 'c.id') . ' AND '
             . $access->in_courses($bag, 'c.id', access::CONFIGURE);

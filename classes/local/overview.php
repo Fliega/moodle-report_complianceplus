@@ -72,7 +72,8 @@ class overview {
         $tiles = array_column($tiles, null, 'key');
         foreach (['overdue', 'waiting', 'expiring', 'inactive'] as $key) {
             if ($tiles[$key]['value'] > 0) {
-                $text = get_string("next_$key", 'report_complianceplus', $tiles[$key]['value']);
+                $value = $tiles[$key]['value'];
+                $text = get_string("next_$key" . ($value === 1 ? '_one' : ''), 'report_complianceplus', $value);
                 return ['text' => $text, 'url' => $tiles[$key]['url']];
             }
         }

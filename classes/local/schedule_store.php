@@ -88,7 +88,7 @@ class schedule_store {
             throw new \moodle_exception('error_cron', 'report_complianceplus');
         }
         $values = [
-            'kind' => $data->kind, 'name' => \core_text::substr(trim($data->name), 0, 255), 'reportid' => $data->reportid ?? 0,
+            'kind' => $data->kind, 'name' => definition::text($data->name, 255), 'reportid' => $data->reportid ?? 0,
             'cohortid' => $data->cohortid ?? 0, 'frequency' => $data->frequency, 'cron_expr' => $expression,
             'format' => $data->format ?? null, 'attach' => (int) !empty($data->attach), 'personal' => (int) !empty($data->personal),
             'enabled' => (int) !empty($data->enabled), 'nextrun' => $next, 'runtime' => 0, 'failures' => 0, 'timemodified' => $now,
@@ -193,14 +193,18 @@ class schedule_store {
     }
 
     /**
-     * Pauses or resumes. Like every change it makes the person the owner, since the data goes out with the rights of the owner.
+     * Resumes or pauses. Like every change it makes the person the owner, since the data goes out with the rights of the owner.
      *
      * @param stdClass $sched
+     * @param bool $on What is wanted. A second click asks for the same and changes nothing.
      */
-    public static function toggle(stdClass $sched): void {
+    public static function enable(stdClass $sched, bool $on): void {
         global $DB, $USER;
+        if ((bool) $sched->enabled === $on) {
+            return;
+        }
         $now = \core\di::get(\core\clock::class)->time();
-        $DB->update_record(self::TABLE, ['id' => $sched->id, 'enabled' => $sched->enabled ? 0 : 1, 'ownerid' => $USER->id,
+        $DB->update_record(self::TABLE, ['id' => $sched->id, 'enabled' => (int) $on, 'ownerid' => $USER->id,
             'timemodified' => $now, 'nextrun' => clock_rule::next($sched->cron_expr, $now) ?? $now + DAYSECS, 'runtime' => 0,
             'failures' => 0]);
         \report_complianceplus\event\schedule_saved::create(['context' => context::instance_by_id($sched->contextid),

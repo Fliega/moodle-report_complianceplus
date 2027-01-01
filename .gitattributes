@@ -13,6 +13,7 @@
 /SECURITY.md export-ignore
 /SUPPORT.md export-ignore
 /docs/ export-ignore
+/tests/js/ export-ignore
 
 # Generated files are not shown in diffs.
 /amd/build/** -diff linguist-generated

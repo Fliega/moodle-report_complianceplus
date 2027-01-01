@@ -183,7 +183,8 @@ class query {
         if (!$field->capabilities) {
             return access::YES;
         }
-        return in_array($this->definition->rowtype, ['user', 'credential'])
+        // What belongs to the course of the row is asked in this course, everything else for the learner.
+        return $field->group !== 'course' && in_array($this->definition->rowtype, ['user', 'credential'])
             ? $this->access->person_with($bag, 'u.id', $field->capabilities)
             : $this->access->in_courses_all($bag, 'c.id', $field->capabilities);
     }
@@ -236,7 +237,7 @@ class query {
         }
         if ($type === 'credential') {
             $course = 'cr.courseid > 0 AND ' . $access->in_place($bag, 'cr.courseid') . ' AND '
-                . $access->in_courses($bag, 'cr.courseid', access::VIEW) . ' AND ' . $access->learner($bag, 'cr.userid', 'c');
+                . $access->viewable($bag, 'cr.courseid') . ' AND ' . $access->learner($bag, 'cr.userid', 'c');
             $site = $access->context->contextlevel == CONTEXT_SYSTEM
                 ? 'cr.courseid = 0 AND ' . $access->person($bag, 'cr.userid') : access::NO;
             $from = '(' . credentials::union() . ') cr
@@ -246,7 +247,7 @@ class query {
         $active = access::active('ue', 'e');
         $where = [
             $access->in_place($bag, 'c.id'),
-            $access->in_courses($bag, 'c.id', access::VIEW),
+            $access->viewable($bag, 'c.id'),
             $access->learner($bag, 'u.id', 'c'),
             $access->enrolment($bag, 'c.id', $active),
             // Somebody enrolled twice in a course counts once: the active enrolment, else the oldest one.
@@ -279,7 +280,9 @@ class query {
                          LEFT JOIN {grade_grades} gg ON gg.itemid = gi.id AND gg.userid = u.id';
             $where[] = 'gi.gradetype IN (1, 2)';
             $where[] = $access->in_courses($bag, 'c.id', 'moodle/grade:viewall');
-            $where[] = '(gi.hidden = 0 OR ' . $access->in_courses($bag, 'c.id', 'moodle/grade:viewhidden') . ')';
+            $now = \core\di::get(\core\clock::class)->time();
+            $where[] = '(' . field_registry::shown('gi.hidden', $now) . ' OR '
+                . $access->in_courses($bag, 'c.id', 'moodle/grade:viewhidden') . ')';
         }
         return [$tables, $where];
     }

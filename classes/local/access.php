@@ -23,7 +23,8 @@ use context;
  *
  * Every list, count, file, message and web service of the plugin takes its conditions from here. The rules:
  *
- * 1. The course: the person holds report/complianceplus:view in it, and it lies in the place the report was opened in.
+ * 1. The course: the person holds report/complianceplus:view in it, it lies in the place the report was opened in, and it is
+ *    visible, or the person may see hidden courses.
  * 2. The learner: the person holds viewalllearners in that course and, where the course has separate groups, shares a
  *    group with the learner or may access all groups. Or the learner is in a cohort assigned to the person.
  * 3. The column: some columns need a capability of Moodle as well, such as moodle/grade:viewall. They stay empty in rows
@@ -112,6 +113,25 @@ class access {
     }
 
     /**
+     * Courses whose reports the person may open. A hidden course needs the right to see hidden courses as well.
+     *
+     * @param param_bag $bag
+     * @param string $column Column with the id of the course
+     * @return string
+     */
+    public function viewable(param_bag $bag, string $column): string {
+        $view = $this->in_courses($bag, $column, self::VIEW);
+        if ($view === self::NO) {
+            return self::NO;
+        }
+        $hidden = $this->in_courses($bag, $column, 'moodle/course:viewhiddencourses');
+        if ($hidden === self::YES) {
+            return $view;
+        }
+        return "($view AND ($column IN (SELECT vc.id FROM {course} vc WHERE vc.visible = 1) OR $hidden))";
+    }
+
+    /**
      * Courses in which the person holds all of several capabilities.
      *
      * @param param_bag $bag
@@ -122,7 +142,7 @@ class access {
     public function in_courses_all(param_bag $bag, string $column, array $capabilities): string {
         $parts = [];
         foreach ($capabilities as $capability) {
-            $part = $this->in_courses($bag, $column, $capability);
+            $part = $capability === self::VIEW ? $this->viewable($bag, $column) : $this->in_courses($bag, $column, $capability);
             if ($part === self::NO) {
                 return self::NO;
             }
@@ -247,7 +267,7 @@ class access {
                                  JOIN {enrol} ae ON ae.id = aue.enrolid
                                  JOIN {course} ac ON ac.id = ae.courseid
                                 WHERE " . $this->in_place($bag, 'ac.id') . '
-                                      AND ' . $this->in_courses($bag, 'ac.id', self::VIEW) . '
+                                      AND ' . $this->viewable($bag, 'ac.id') . '
                                       AND ' . $this->learner($bag, 'aue.userid', 'ac') . '
                                       AND ' . $this->enrolment($bag, 'ac.id', $active) . ')';
         if ($system && $this->can(self::VIEW)) {

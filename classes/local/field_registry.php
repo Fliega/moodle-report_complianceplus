@@ -286,10 +286,14 @@ class field_registry {
         $this->add('c_enddate', 'course', field::DATE, 'c.enddate');
         $this->add('c_visible', 'course', field::BOOL, 'c.visible');
         foreach (\core_course\customfield\course_handler::create()->get_fields() as $custom) {
-            // Fields that are visible to nobody stay out of reports.
-            if ((int) $custom->get_configdata_property('visibility') === \core_course\customfield\course_handler::NOTVISIBLE) {
+            // Fields that are visible to nobody stay out of reports. Those for teachers need the same right as on the course page.
+            $visibility = (int) ($custom->get_configdata_property('visibility')
+                ?? \core_course\customfield\course_handler::VISIBLETOALL);
+            if ($visibility === \core_course\customfield\course_handler::NOTVISIBLE) {
                 continue;
             }
+            $capabilities = $visibility === \core_course\customfield\course_handler::VISIBLETOTEACHERS
+                ? ['moodle/course:update'] : [];
             $id = (int) $custom->get('id');
             $options = [];
             switch ($custom->get('type')) {
@@ -317,7 +321,7 @@ class field_registry {
                     continue 2;
             }
             $label = formatter::name($custom->get('name'));
-            $this->put("custom_$id", 'course', $label, $type, $sql, ["custom$id"], [], $options);
+            $this->put("custom_$id", 'course', $label, $type, $sql, ["custom$id"], $capabilities, $options);
         }
     }
 
@@ -439,7 +443,7 @@ class field_registry {
     private function user_totals(): void {
         $scope = function (param_bag $bag, access $access, string $capability = ''): string {
             $active = access::active('tue', 'te');
-            return $access->in_place($bag, 'tc.id') . ' AND ' . $access->in_courses($bag, 'tc.id', access::VIEW)
+            return $access->in_place($bag, 'tc.id') . ' AND ' . $access->viewable($bag, 'tc.id')
                 . ' AND ' . $access->learner($bag, 'tue.userid', 'tc') . ' AND ' . $access->enrolment($bag, 'tc.id', $active);
         };
         $courses = fn(param_bag $bag, access $access) => 'SELECT tc.id FROM {user_enrolments} tue
@@ -466,6 +470,17 @@ class field_registry {
     }
 
     /**
+     * Condition for a grade or grade item that is not hidden: 1 is hidden for good, a larger number the time until which it is.
+     *
+     * @param string $column
+     * @param int $now
+     * @return string
+     */
+    public static function shown(string $column, int $now): string {
+        return "($column = 0 OR ($column > 1 AND $column <= $now))";
+    }
+
+    /**
      * A grade that may be hidden from the viewer.
      *
      * @param string $item Alias of grade_items
@@ -480,14 +495,15 @@ class field_registry {
             if ($hidden === access::YES) {
                 return $sql;
             }
-            // 1 is hidden for good, a larger number is the time until which it is hidden.
-            $shown = "(COALESCE($item.hidden, 0) = 0 OR ($item.hidden > 1 AND $item.hidden <= {$this->now}))
-                      AND (COALESCE($grade.hidden, 0) = 0 OR ($grade.hidden > 1 AND $grade.hidden <= {$this->now}))";
+            $shown = self::shown("COALESCE($item.hidden, 0)", $this->now) . ' AND '
+                . self::shown("COALESCE($grade.hidden, 0)", $this->now);
             if ($total) {
                 // A total gives a hidden part away when the other parts are known.
-                $shown .= ' AND NOT EXISTS (SELECT 1 FROM {grade_items} hgi WHERE hgi.courseid = c.id AND hgi.hidden <> 0)
+                $shown .= ' AND NOT EXISTS (SELECT 1 FROM {grade_items} hgi WHERE hgi.courseid = c.id
+                                                   AND NOT ' . self::shown('hgi.hidden', $this->now) . ')
                             AND NOT EXISTS (SELECT 1 FROM {grade_grades} hgg JOIN {grade_items} hgj ON hgj.id = hgg.itemid
-                                             WHERE hgj.courseid = c.id AND hgg.userid = u.id AND hgg.hidden <> 0)';
+                                             WHERE hgj.courseid = c.id AND hgg.userid = u.id
+                                                   AND NOT ' . self::shown('hgg.hidden', $this->now) . ')';
             }
             return "CASE WHEN ($shown) OR $hidden THEN $sql ELSE NULL END";
         };

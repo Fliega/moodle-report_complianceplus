@@ -35,12 +35,15 @@ use report_complianceplus\local\webhook;
 require(__DIR__ . '/../../config.php');
 
 $id = optional_param('id', 0, PARAM_INT);
-$context = page::start('schedules', optional_param('contextid', 0, PARAM_INT), $id ? ['id' => $id] : [], 'schedule');
+$kind = optional_param('kind', 'alert', PARAM_ALPHA) === 'delivery' ? 'delivery' : 'alert';
+// The kind belongs to the address, else somebody who has to log in again gets the form of an alert for a new delivery.
+$params = $id ? ['id' => $id] : ['kind' => $kind];
+$context = page::start('schedules', optional_param('contextid', 0, PARAM_INT), $params, 'schedule');
 $record = $id ? schedule_store::get($id) : null;
 if ($record && $record->contextid != $context->id) {
     throw new \moodle_exception('error_noreport', 'report_complianceplus');
 }
-$kind = $record->kind ?? (optional_param('kind', 'alert', PARAM_ALPHA) === 'delivery' ? 'delivery' : 'alert');
+$kind = $record->kind ?? $kind;
 $back = new \core\url('/report/complianceplus/schedules.php', ['contextid' => $context->id]);
 $reports = array_map(
     fn($report) => formatter::name($report->name, $context),

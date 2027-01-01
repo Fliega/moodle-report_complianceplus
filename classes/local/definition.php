@@ -211,11 +211,13 @@ class definition {
     /**
      * Plain text of limited length without control characters.
      *
+     * The types for texts of Moodle are not used: they cut "p<0.05" to "p". Every page and file escapes such texts.
+     *
      * @param string $text
      * @param int $max
      * @return string
      */
-    private static function text(string $text, int $max): string {
+    public static function text(string $text, int $max): string {
         $text = preg_replace('/[\x00-\x1F\x7F]+/u', ' ', fix_utf8($text));
         return \core_text::substr(trim((string) $text), 0, $max);
     }

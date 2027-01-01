@@ -46,7 +46,7 @@ class schedule_form extends \moodleform {
             $form->setType($name, $type);
         }
         $form->addElement('text', 'name', get_string('name'), ['size' => 50, 'maxlength' => 255]);
-        $form->setType('name', PARAM_TEXT);
+        $form->setType('name', PARAM_RAW_TRIMMED);
         $form->addRule('name', get_string('required'), 'required', null, 'client');
 
         if ($data['kind'] === 'alert') {

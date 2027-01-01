@@ -38,7 +38,7 @@ class packet_form extends \moodleform {
         $form->setType('contextid', PARAM_INT);
 
         $form->addElement('text', 'title', get_string('packet_name', 'report_complianceplus'), ['size' => 50, 'maxlength' => 200]);
-        $form->setType('title', PARAM_TEXT);
+        $form->setType('title', PARAM_RAW_TRIMMED);
         $form->setDefault('title', get_string('packet_title', 'report_complianceplus'));
 
         if ($this->_customdata['cohorts']) {

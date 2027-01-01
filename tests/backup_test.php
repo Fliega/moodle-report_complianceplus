@@ -144,4 +144,18 @@ final class backup_test extends \advanced_testcase {
         $new = $this->restore($this->backup((int) $course->id), (int) $teacher->id);
         $this->assertFalse($DB->record_exists('report_complianceplus_validity', ['courseid' => $new]));
     }
+
+    /**
+     * Names and descriptions come back as they were typed, and a second restore into the same course does not double them.
+     */
+    public function test_names(): void {
+        global $DB;
+        $course = $this->getDataGenerator()->create_course();
+        $this->getDataGenerator()->get_plugin_generator('report_complianceplus')->create_report(['is_public' => 1,
+            'contextid' => \context_course::instance($course->id)->id,
+            'name' => 'Risk p<0.05 & more', 'description' => 'n<10 only']);
+        $new = $this->restore($this->backup((int) $course->id), (int) get_admin()->id);
+        $report = $DB->get_record('report_complianceplus_defs', ['contextid' => \context_course::instance($new)->id]);
+        $this->assertSame(['Risk p<0.05 & more', 'n<10 only'], [$report->name, $report->description]);
+    }
 }

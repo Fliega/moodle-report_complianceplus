@@ -126,7 +126,7 @@ class report_store {
         if ($record ? !self::can_edit($record, $USER->id) : !has_capability(access::BUILD, $context)) {
             throw new \required_capability_exception($context, access::BUILD, 'nopermissions', '');
         }
-        $name = \core_text::substr(trim($name), 0, 255);
+        $name = definition::text($name, 255);
         if ($name === '') {
             throw new \moodle_exception('error_noname', 'report_complianceplus');
         }
@@ -135,7 +135,7 @@ class report_store {
             throw new \moodle_exception('error_cohort', 'report_complianceplus');
         }
         $now = \core\di::get(\core\clock::class)->time();
-        $values = ['name' => $name, 'description' => \core_text::substr(trim($description), 0, 2000),
+        $values = ['name' => $name, 'description' => definition::text($description, 2000),
             'is_public' => (int) $public, 'timemodified' => $now] + $definition->to_columns();
         if ($record) {
             $DB->update_record(self::TABLE, ['id' => $record->id] + $values);

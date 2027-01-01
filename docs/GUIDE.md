@@ -36,6 +36,8 @@ another.
 | `moodle/site:accessallgroups` | Without it and with separate groups, only learners of the own groups |
 | `moodle/course:viewhiddenuserfields`, `moodle/site:viewuseridentity` | Needed for the columns with such data |
 | `moodle/grade:viewall`, `moodle/grade:viewhidden` | Needed for grades and hidden grades |
+| `moodle/course:viewhiddencourses` | Needed for the learners of hidden courses |
+| `moodle/course:update` | Needed for course fields that only teachers may see |
 
 **A manager for one client or department:**
 
@@ -203,7 +205,7 @@ the plugin is responsible for showing only what the reader may see. See the comm
 the standard log is switched off.
 
 **A learner is missing.** Suspended enrolments need `moodle/course:viewsuspendedusers`. With separate groups, the reader has to be in
-a group with the learner.
+a group with the learner. Learners of a hidden course are shown only to people who may see hidden courses.
 
 **A webhook fails with HTTP 0.** The host cannot be reached, its certificate is not valid, or the security settings of Moodle block
 the address or port.

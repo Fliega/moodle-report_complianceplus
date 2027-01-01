@@ -66,6 +66,7 @@
                     <li class="cplus-item">
                         <label class="cplus-itemtext" for="cplus-days{{id}}"><span class="cplus-itemname">{{name}}</span>
                             {{#untracked}}<span class="cplus-pill cplus-warning">{{#str}}validity_untracked, report_complianceplus{{/str}}</span>{{/untracked}}</label>
+                        <input type="hidden" name="was[{{id}}]" value="{{days}}">
                         <span class="cplus-inline"><input class="form-control cplus-days" id="cplus-days{{id}}" type="number" min="0" max="{{max}}" name="days[{{id}}]" value="{{days}}" placeholder="{{#str}}validity_site, report_complianceplus{{/str}}"> {{#str}}days, core{{/str}}</span>
                     </li>
                 {{/courses}}
